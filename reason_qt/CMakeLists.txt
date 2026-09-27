@@ -8,7 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Charts)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Charts OpenGL OpenGLWidgets)
 
 set(NUMERICS_SOURCES
     src/numerics/blas.cpp
@@ -20,6 +20,7 @@ set(NUMERICS_SOURCES
     src/numerics/nrutil.c
     src/numerics/nrutil.h
     src/numerics/Sobol.h
+    src/numerics/ColorMapManager.h
     src/numerics/lut/autumn.cpp
     src/numerics/lut/autumn.h
     src/numerics/lut/blue.cpp
@@ -56,6 +57,8 @@ set(PROJECT_SOURCES
     src/main.cpp
     src/MainWindow.h
     src/MainWindow.cpp
+    src/GLSurfaceWidget.h
+    src/GLSurfaceWidget.cpp
     src/ReasonData.h
     src/ReasonData.cpp
     src/ReasonSolver.h
@@ -92,6 +95,10 @@ target_link_libraries(reason PRIVATE
     Qt6::Gui
     Qt6::Widgets
     Qt6::Charts
+    Qt6::OpenGL
+    Qt6::OpenGLWidgets
+    opengl32
+    glu32
 )
 
 if (WIN32)

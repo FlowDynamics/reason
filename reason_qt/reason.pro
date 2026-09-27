@@ -1,9 +1,11 @@
-QT += core gui widgets charts
+QT += core gui widgets charts opengl openglwidgets
 
 CONFIG += c++17
 
 TARGET = reason
 TEMPLATE = app
+
+LIBS += -lopengl32 -lglu32
 
 INCLUDEPATH += src \
                src/numerics \
@@ -13,6 +15,7 @@ INCLUDEPATH += src \
 SOURCES += \
     src/main.cpp \
     src/MainWindow.cpp \
+    src/GLSurfaceWidget.cpp \
     src/ReasonData.cpp \
     src/ReasonSolver.cpp \
     src/dialogs/AboutDialog.cpp \
@@ -41,8 +44,10 @@ SOURCES += \
 
 HEADERS += \
     src/MainWindow.h \
+    src/GLSurfaceWidget.h \
     src/ReasonData.h \
     src/ReasonSolver.h \
+    src/numerics/ColorMapManager.h \
     src/dialogs/AboutDialog.h \
     src/dialogs/SolverSettingsDialog.h \
     src/dialogs/CorrelationDialog.h \

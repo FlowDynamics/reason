@@ -10,7 +10,8 @@ double ReasonSolver::evaluateDistanceMethod(
     const std::vector<double> &targetInputs,
     const SolverConfig &config,
     double *outMeanDistance,
-    int leaveOutRowIndex
+    int leaveOutRowIndex,
+    const std::vector<int> &forcedInputs
 ) {
     if (para.NumberofValues <= 0 || outputParamIndex <= 0 || outputParamIndex > para.NumberofParameters) {
         if (outMeanDistance) *outMeanDistance = 0.0;
@@ -39,7 +40,11 @@ double ReasonSolver::evaluateDistanceMethod(
         double sumSq = 0.0;
         for (int p = 1; p <= para.NumberofParameters; ++p) {
             if (p == outputParamIndex) continue;
-            if (para.OutFlag[p]) continue; // Only consider inputs
+            bool isInput = !para.OutFlag[p];
+            for (int f : forcedInputs) {
+                if (f == p) { isInput = true; break; }
+            }
+            if (!isInput) continue;
 
             double range = para.max[p] - para.min[p];
             if (range < TINY_EPS) range = 1.0;
@@ -398,3 +403,111 @@ ValidationResult ReasonSolver::runLeaveOneOutValidation(
 
     return res;
 }
+
+void ReasonSolver::evaluateDistanceGrid2D(
+    int outputParamIndex,
+    int xParamIndex,
+    int yParamIndex,
+    const TDimPara &para,
+    const std::vector<double> &baselineInputs,
+    const SolverConfig &config,
+    int gridNx,
+    int gridNy,
+    double minX, double maxX,
+    double minY, double maxY,
+    std::vector<std::vector<double>> &outZ,
+    std::vector<std::vector<double>> &outError,
+    double &meanDistTotal
+) {
+    if (gridNx < 2) gridNx = 2;
+    if (gridNy < 2) gridNy = 2;
+
+    outZ.assign(gridNx, std::vector<double>(gridNy, 0.0));
+    outError.assign(gridNx, std::vector<double>(gridNy, 0.0));
+
+    std::vector<double> query = baselineInputs;
+    if (query.size() <= static_cast<size_t>(para.NumberofParameters)) {
+        query.resize(para.NumberofParameters + 1, 0.0);
+        for (int p = 1; p <= para.NumberofParameters; ++p) {
+            query[p] = (para.EquiValue[p] != 0.0) ? para.EquiValue[p] : para.mean[p];
+        }
+    }
+
+    double sumDist = 0.0;
+    int count = 0;
+    std::vector<int> forced = {xParamIndex, yParamIndex};
+
+    for (int i = 0; i < gridNx; ++i) {
+        double xVal = minX + (maxX - minX) * i / (gridNx - 1);
+        query[xParamIndex] = xVal;
+
+        for (int j = 0; j < gridNy; ++j) {
+            double yVal = minY + (maxY - minY) * j / (gridNy - 1);
+            query[yParamIndex] = yVal;
+
+            double meanDist = 0.0;
+            double zVal = evaluateDistanceMethod(
+                outputParamIndex, para, query, config, &meanDist, -1, forced
+            );
+            outZ[i][j] = zVal;
+            outError[i][j] = meanDist;
+            sumDist += meanDist;
+            count++;
+        }
+    }
+
+    meanDistTotal = (count > 0) ? (sumDist / count) : 0.0;
+}
+
+ReasonSolver::VariationCurve ReasonSolver::evaluate1ParameterCurve(
+    int outputParamIndex,
+    int varyParamIndex,
+    const TDimPara &para,
+    const std::vector<double> &baselineInputs,
+    const SolverConfig &config,
+    int numPoints
+) {
+    VariationCurve curve;
+    if (numPoints < 2) numPoints = 2;
+    curve.xVals.reserve(numPoints);
+    curve.zVals.reserve(numPoints);
+    curve.upperBand.reserve(numPoints);
+    curve.lowerBand.reserve(numPoints);
+
+    double xMin = para.min[varyParamIndex];
+    double xMax = para.max[varyParamIndex];
+    if (std::abs(xMax - xMin) < 1e-8) {
+        xMin -= 0.5;
+        xMax += 0.5;
+    }
+
+    std::vector<double> query = baselineInputs;
+    if (query.size() <= static_cast<size_t>(para.NumberofParameters)) {
+        query.resize(para.NumberofParameters + 1, 0.0);
+        for (int p = 1; p <= para.NumberofParameters; ++p) {
+            query[p] = (para.EquiValue[p] != 0.0) ? para.EquiValue[p] : para.mean[p];
+        }
+    }
+
+    std::vector<int> forced = {varyParamIndex};
+
+    for (int k = 0; k < numPoints; ++k) {
+        double x = xMin + (xMax - xMin) * k / (numPoints - 1);
+        query[varyParamIndex] = x;
+
+        double meanDist = 0.0;
+        double z = evaluateDistanceMethod(
+            outputParamIndex, para, query, config, &meanDist, -1, forced
+        );
+
+        curve.xVals.push_back(x);
+        curve.zVals.push_back(z);
+        double delta = meanDist * 0.15 * std::abs(z);
+        if (delta < 0.005 * std::abs(z)) delta = 0.005 * std::abs(z);
+        curve.upperBand.push_back(z + delta);
+        curve.lowerBand.push_back(z - delta);
+    }
+
+    return curve;
+}
+

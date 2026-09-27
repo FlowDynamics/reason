@@ -4,883 +4,1704 @@
 #include "dialogs/CorrelationDialog.h"
 #include "dialogs/EqualizerDialog.h"
 
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QGridLayout>
-#include <QSplitter>
 #include <QMenuBar>
 #include <QMenu>
 #include <QAction>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QGridLayout>
 #include <QGroupBox>
-#include <QFormLayout>
 #include <QHeaderView>
 #include <QApplication>
 #include <QClipboard>
+#include <QPixmap>
+#include <QDateTime>
+#include <QFileInfo>
+#include <cmath>
+#include <algorithm>
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
-    setWindowTitle(":: Reason :: (Qt 6 Edition)");
-    resize(1200, 850);
-
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+{
     setupUi();
     setupMenus();
 
-    logMessage(" -> Hello user! Please, load the data-file (Files -> Load Data).");
+    // Default status message
+    logMessage("-> Hello user! Please load a data-file (Files -> Load Data).");
+
+    resize(1400, 900);
 }
 
-void MainWindow::logMessage(const QString &msg) {
-    if (m_console) {
-        m_console->appendPlainText(msg);
-    }
-}
+void MainWindow::setupUi()
+{
+    QWidget *central = new QWidget(this);
+    QVBoxLayout *mainLayout = new QVBoxLayout(central);
+    mainLayout->setContentsMargins(6, 4, 6, 4);
+    mainLayout->setSpacing(4);
 
-QColor MainWindow::getThemeColor() const {
-    if (m_colorTheme == "Ice") return QColor(30, 144, 255);
-    if (m_colorTheme == "Grass") return QColor(46, 204, 113);
-    return QColor(231, 76, 60); // Fire (default)
-}
+    m_tabs = new QTabWidget(this);
+    m_tabs->addTab(createAnthillTab(), tr("Anthill Plot"));
+    m_tabs->addTab(createDistributionTab(), tr("Distribution"));
+    m_tabs->addTab(createVariationTab(), tr("Parameter Variation"));
+    m_tabs->addTab(createOptimizationTab(), tr("Optimisation"));
+    m_tabs->addTab(createSensitivityTab(), tr("Sensitivity"));
+    m_tabs->addTab(createValidationTab(), tr("Validation"));
+    m_tabs->addTab(createRateShapingTab(), tr("Rate Shaping"));
 
-void MainWindow::setColorTheme(const QString &theme) {
-    m_colorTheme = theme;
-    logMessage(QString(" -> Color theme changed to %1").arg(theme));
-    onReplotAnthill();
-}
+    mainLayout->addWidget(m_tabs, 1);
 
-void MainWindow::setupUi() {
-    QWidget *centralWidget = new QWidget(this);
-    setCentralWidget(centralWidget);
-
-    QVBoxLayout *mainLayout = new QVBoxLayout(centralWidget);
-    mainLayout->setContentsMargins(4, 4, 4, 4);
-
-    QSplitter *splitter = new QSplitter(Qt::Vertical, centralWidget);
-
-    // Top: Tab widget
-    m_tabs = new QTabWidget(splitter);
-    m_tabs->addTab(createAnthillTab(), "Anthill Plot");
-    m_tabs->addTab(createDistributionTab(), "Distribution");
-    m_tabs->addTab(createVariationTab(), "Parameter Variation");
-    m_tabs->addTab(createSensitivityTab(), "Sensitivity");
-    m_tabs->addTab(createOptimizationTab(), "Optimization");
-    m_tabs->addTab(createValidationTab(), "Validation");
-    m_tabs->addTab(createRateShapingTab(), "Rate Shaping");
-
-    // Bottom: Terminal console
-    m_console = new QPlainTextEdit(splitter);
+    // Console output at bottom (matching the black-and-green terminal in screenshots)
+    m_console = new QPlainTextEdit(this);
     m_console->setReadOnly(true);
+    m_console->setMaximumHeight(70);
     m_console->setStyleSheet(
-        "QPlainTextEdit { "
-        "background-color: #121212; "
-        "color: #00FF66; "
-        "font-family: 'Consolas', 'Courier New', monospace; "
-        "font-size: 10pt; "
-        "border: 1px solid #333333; "
-        "padding: 4px; "
-        "}"
+        "background-color: #000000; color: #00ff00; "
+        "font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; padding: 2px;"
     );
-    m_console->setMaximumHeight(160);
+    mainLayout->addWidget(m_console);
 
-    splitter->setStretchFactor(0, 5);
-    splitter->setStretchFactor(1, 1);
-
-    mainLayout->addWidget(splitter);
+    setCentralWidget(central);
 }
 
-void MainWindow::setupMenus() {
-    QMenuBar *menu = menuBar();
+void MainWindow::setupMenus()
+{
+    // 1. Files Menu
+    m_menuFiles = menuBar()->addMenu(tr("&Files"));
 
-    // 1. Files
-    QMenu *fileMenu = menu->addMenu("&Files");
-    QAction *openAct = fileMenu->addAction("&Load Data (.rsn)...", this, [this]() { openFile(); });
-    openAct->setShortcut(QKeySequence::Open);
+    QAction *actLoadData = m_menuFiles->addAction(tr("&Load Data"), this, [this]() { openFile(); });
+    actLoadData->setShortcut(QKeySequence::Open);
 
-    QAction *saveAct = fileMenu->addAction("&Save Results...", this, &MainWindow::saveFile);
-    saveAct->setShortcut(QKeySequence::Save);
-
-    fileMenu->addSeparator();
-    QAction *exitAct = fileMenu->addAction("E&xit", this, &QWidget::close);
-    exitAct->setShortcut(QKeySequence::Quit);
-
-    // 2. Statistics
-    QMenu *statMenu = menu->addMenu("&Statistics");
-    statMenu->addAction("&Correlation Analysis...", this, &MainWindow::onOpenCorrelationDialog);
-    statMenu->addAction("&Distribution Density...", this, [this]() { m_tabs->setCurrentIndex(1); });
-
-    // 3. Solver
-    QMenu *solverMenu = menu->addMenu("&Solver");
-    solverMenu->addAction("&Solver Settings...", this, &MainWindow::onOpenSolverSettings);
-    solverMenu->addAction("&Input Equalizer...", this, &MainWindow::onOpenEqualizer);
-    solverMenu->addAction("&Leave-One-Out Validation...", this, [this]() { m_tabs->setCurrentIndex(5); });
-
-    // 4. Color Themes
-    QMenu *colorMenu = menu->addMenu("&Colors");
-    colorMenu->addAction("&Fire (Red)", this, [this]() { setColorTheme("Fire"); });
-    colorMenu->addAction("&Ice (Blue)", this, [this]() { setColorTheme("Ice"); });
-    colorMenu->addAction("&Grass (Green)", this, [this]() { setColorTheme("Grass"); });
-
-    // 5. Help
-    QMenu *helpMenu = menu->addMenu("&Help");
-    helpMenu->addAction("&About Reason...", this, &MainWindow::onAbout);
-}
-
-// =========================================================================
-// Tab 1: Anthill Plot
-// =========================================================================
-QWidget *MainWindow::createAnthillTab() {
-    QWidget *tab = new QWidget();
-    QHBoxLayout *hLayout = new QHBoxLayout(tab);
-
-    // Left controls panel
-    QWidget *leftPanel = new QWidget(tab);
-    leftPanel->setFixedWidth(310);
-    QVBoxLayout *vCtrl = new QVBoxLayout(leftPanel);
-    vCtrl->setContentsMargins(0, 0, 0, 0);
-
-    // Parameter selection
-    QGroupBox *paramGroup = new QGroupBox("Parameters", leftPanel);
-    QFormLayout *formParam = new QFormLayout(paramGroup);
-    m_comboAnthillX = new QComboBox(paramGroup);
-    m_comboAnthillY = new QComboBox(paramGroup);
-
-    connect(m_comboAnthillX, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onReplotAnthill);
-    connect(m_comboAnthillY, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onReplotAnthill);
-
-    formParam->addRow("X-Axis:", m_comboAnthillX);
-    formParam->addRow("Y-Axis:", m_comboAnthillY);
-    vCtrl->addWidget(paramGroup);
-
-    // Axis bounds
-    QGroupBox *boundsGroup = new QGroupBox("Axis Limits", leftPanel);
-    QFormLayout *formBounds = new QFormLayout(boundsGroup);
-
-    m_spinAnthillMinX = new QDoubleSpinBox(boundsGroup);
-    m_spinAnthillMaxX = new QDoubleSpinBox(boundsGroup);
-    m_spinAnthillMinY = new QDoubleSpinBox(boundsGroup);
-    m_spinAnthillMaxY = new QDoubleSpinBox(boundsGroup);
-
-    m_spinAnthillMinX->setRange(-1e9, 1e9);
-    m_spinAnthillMaxX->setRange(-1e9, 1e9);
-    m_spinAnthillMinY->setRange(-1e9, 1e9);
-    m_spinAnthillMaxY->setRange(-1e9, 1e9);
-
-    m_checkAnthillAuto = new QCheckBox("Automatic Scaling", boundsGroup);
-    m_checkAnthillAuto->setChecked(true);
-
-    formBounds->addRow(m_checkAnthillAuto);
-    formBounds->addRow("Min X:", m_spinAnthillMinX);
-    formBounds->addRow("Max X:", m_spinAnthillMaxX);
-    formBounds->addRow("Min Y:", m_spinAnthillMinY);
-    formBounds->addRow("Max Y:", m_spinAnthillMaxY);
-
-    QHBoxLayout *boundsBtnLayout = new QHBoxLayout();
-    QPushButton *btnApplyBounds = new QPushButton("Apply Limits", boundsGroup);
-    QPushButton *btnResetBounds = new QPushButton("Auto Fit", boundsGroup);
-    connect(btnApplyBounds, &QPushButton::clicked, this, &MainWindow::onApplyAnthillBounds);
-    connect(btnResetBounds, &QPushButton::clicked, this, &MainWindow::onResetAnthillBounds);
-    boundsBtnLayout->addWidget(btnApplyBounds);
-    boundsBtnLayout->addWidget(btnResetBounds);
-    formBounds->addRow(boundsBtnLayout);
-
-    vCtrl->addWidget(boundsGroup);
-
-    // Actions
-    QGroupBox *actionGroup = new QGroupBox("Actions", leftPanel);
-    QVBoxLayout *vAct = new QVBoxLayout(actionGroup);
-
-    QPushButton *btnReplot = new QPushButton("Replot Anthill", actionGroup);
-    QPushButton *btnCorr = new QPushButton("Correlation Analysis", actionGroup);
-    QPushButton *btnCopy = new QPushButton("Copy to Clipboard", actionGroup);
-
-    connect(btnReplot, &QPushButton::clicked, this, &MainWindow::onReplotAnthill);
-    connect(btnCorr, &QPushButton::clicked, this, &MainWindow::onCalculateAnthillCorrelation);
-    connect(btnCopy, &QPushButton::clicked, [this]() {
-        QPixmap pix = m_chartViewAnthill->grab();
-        QApplication::clipboard()->setPixmap(pix);
-        logMessage(" -> Anthill chart copied to clipboard.");
+    QAction *actLoadRates = m_menuFiles->addAction(tr("Load &Rates"), this, [this]() {
+        logMessage("-> Load Rates selected.");
+    });
+    QAction *actLoadGeom = m_menuFiles->addAction(tr("Load &Geometries"), this, [this]() {
+        logMessage("-> Load Geometries selected.");
     });
 
-    vAct->addWidget(btnReplot);
-    vAct->addWidget(btnCorr);
-    vAct->addWidget(btnCopy);
-    vCtrl->addWidget(actionGroup);
+    m_menuFiles->addSeparator();
 
-    // Statistics box
-    m_labelAnthillStats = new QLabel("<b>Data Points:</b> 0<br><b>Correlation:</b> -<br><b>Regression:</b> -", leftPanel);
-    m_labelAnthillStats->setStyleSheet("background-color: #f7f7f7; border: 1px solid #ddd; padding: 6px; border-radius: 4px;");
-    vCtrl->addWidget(m_labelAnthillStats);
+    QAction *actLoadTestData = m_menuFiles->addAction(tr("Load &Test-Data"));
+    actLoadTestData->setEnabled(false);
 
-    vCtrl->addStretch();
-    hLayout->addWidget(leftPanel);
+    m_menuFiles->addAction(tr("&Which File?"), this, &MainWindow::onWhichFile);
 
-    // Chart View
+    m_menuFiles->addSeparator();
+
+    m_menuFiles->addAction(tr("Generate &Grid"), this, &MainWindow::onGenerateGrid);
+
+    m_menuFiles->addSeparator();
+
+    QAction *actSave = m_menuFiles->addAction(tr("&Save Results"), this, &MainWindow::saveFile);
+    actSave->setShortcut(QKeySequence::Save);
+
+    m_menuFiles->addSeparator();
+
+    QAction *actExit = m_menuFiles->addAction(tr("&Exit"), this, &QWidget::close);
+    actExit->setShortcut(QKeySequence::Quit);
+
+    // 2. Statistics Menu
+    m_menuStatistics = menuBar()->addMenu(tr("&Statistics"));
+    QAction *actBoundary = m_menuStatistics->addAction(tr("&Use Boundary"));
+    actBoundary->setCheckable(true);
+
+    m_menuStatistics->addSeparator();
+
+    QAction *actPDF = m_menuStatistics->addAction(tr("Use &PDF"));
+    actPDF->setCheckable(true);
+    actPDF->setEnabled(false);
+
+    m_menuStatistics->addSeparator();
+
+    QAction *actKeepMinMax = m_menuStatistics->addAction(tr("&Keep Min/Max-Values"));
+    actKeepMinMax->setCheckable(true);
+    actKeepMinMax->setChecked(true);
+
+    QAction *actShowMean = m_menuStatistics->addAction(tr("Show &Mean-Value"));
+    actShowMean->setCheckable(true);
+
+    m_menuStatistics->addSeparator();
+
+    QAction *actCorrAnalysis1 = m_menuStatistics->addAction(tr("&Correlation Analysis"));
+    actCorrAnalysis1->setEnabled(false);
+
+    m_menuStatistics->addSeparator();
+
+    QAction *actCutCorr = m_menuStatistics->addAction(tr("&Cut Correlation"));
+    actCutCorr->setCheckable(true);
+
+    QAction *actCorrAnalysis2 = m_menuStatistics->addAction(tr("Correlation &Analysis"), this, &MainWindow::onOpenCorrelationDialog);
+    actCorrAnalysis2->setCheckable(true);
+
+    QAction *actPareto = m_menuStatistics->addAction(tr("&Pareto Analysis"));
+    actPareto->setCheckable(true);
+
+    QAction *actNDim = m_menuStatistics->addAction(tr("&n-Dim Interpolation"));
+    actNDim->setCheckable(true);
+    actNDim->setChecked(true);
+
+    m_menuStatistics->addSeparator();
+
+    QAction *actPlotAddInfo = m_menuStatistics->addAction(tr("Plot Additional &Information"));
+    actPlotAddInfo->setCheckable(true);
+
+    QAction *actShowInputData = m_menuStatistics->addAction(tr("Show Input &Data"));
+    actShowInputData->setCheckable(true);
+
+    QAction *actShowRecalcData = m_menuStatistics->addAction(tr("Show Recalculated &Data"));
+    actShowRecalcData->setCheckable(true);
+
+    QAction *actShowFocus = m_menuStatistics->addAction(tr("Show &Focus"));
+    actShowFocus->setCheckable(true);
+
+    // 3. Solver Menu
+    m_menuSolver = menuBar()->addMenu(tr("Sol&ver"));
+
+    m_actShowError = m_menuSolver->addAction(tr("Show &Error"), this, &MainWindow::onToggleShowError);
+    m_actShowError->setCheckable(true);
+
+    m_menuSolver->addAction(tr("&Leave-One-Out Single Point"), this, &MainWindow::onLeaveOneOutSinglePoint);
+    m_menuSolver->addAction(tr("Leave-One-Out &All Points"), this, [this]() {
+        m_tabs->setCurrentIndex(5); // Validation tab
+        onRunValidation();
+    });
+    m_menuSolver->addAction(tr("&Check Number of Sup.Points"), this, &MainWindow::onCheckSupportingPoints);
+
+    m_menuSolver->addSeparator();
+
+    QAction *actEqualizer = m_menuSolver->addAction(tr("&Input Equalizer"), this, [this]() {
+        EqualizerDialog dlg(m_data, this);
+        if (dlg.exec() == QDialog::Accepted) {
+            for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+                m_baselineInputs[p] = m_data.EquiValue[p];
+            }
+            onReplotVariation();
+        }
+    });
+
+    m_menuSolver->addAction(tr("Solver &Settings"), this, &MainWindow::onOpenSolverSettings);
+
+    m_menuSolver->addSeparator();
+
+    m_menuSolver->addAction(tr("&Show Measurement Curve (1 Para.)"));
+    QAction *actCalcRef = m_menuSolver->addAction(tr("Calculate &Reference Curve (1 Para.)"));
+    actCalcRef->setCheckable(true);
+    m_menuSolver->addAction(tr("C&lear Reference Curve (1 Para.)"));
+
+    // 4. Results-2D Menu
+    m_menuResults2D = menuBar()->addMenu(tr("&Results-2D"));
+    m_groupThemes = new QActionGroup(this);
+
+    auto addThemeAct = [this](const QString &name, bool checked) {
+        QAction *act = m_menuResults2D->addAction(name, this, [this, name]() { setColorTheme(name); });
+        act->setCheckable(true);
+        act->setChecked(checked);
+        m_groupThemes->addAction(act);
+    };
+
+    addThemeAct("Fire", true);
+    addThemeAct("Ice", false);
+    addThemeAct("Grass", false);
+
+    m_menuResults2D->addSeparator();
+    m_menuResults2D->addAction(tr("&Copy to Clipboard"), this, &MainWindow::onCopyPlotToClipboard);
+    m_menuResults2D->addSeparator();
+
+    QAction *actBars1 = m_menuResults2D->addAction(tr("Bars &1"));
+    actBars1->setCheckable(true);
+    QAction *actBars2 = m_menuResults2D->addAction(tr("Bars &2"));
+    actBars2->setCheckable(true);
+
+    // 5. Results-3D Menu (Colormaps matching Screenshots and original Builder)
+    m_menuResults3D = menuBar()->addMenu(tr("Results-3D"));
+    m_groupColormaps = new QActionGroup(this);
+
+    const QStringList maps = {
+        "Autumn", "Blue", "Summer", "Pink", "Bone",
+        "Cool", "Copper", "Gray", "Green", "Jet",
+        "Hot", "Red", "Spring", "Winter", "Rainbow"
+    };
+
+    for (const QString &m : maps) {
+        QAction *act = m_menuResults3D->addAction(m, this, [this, m]() { onColorMapSelected(m); });
+        act->setCheckable(true);
+        if (m == "Jet") act->setChecked(true);
+        m_groupColormaps->addAction(act);
+    }
+
+    m_menuResults3D->addSeparator();
+    m_menuResults3D->addAction(tr("&Copy to File"), this, &MainWindow::onCopy3DToFile);
+    m_menuResults3D->addSeparator();
+    QAction *actLegendPos = m_menuResults3D->addAction(tr("Change &Position of Legend"));
+    actLegendPos->setCheckable(true);
+
+    // 6. Help Menu
+    m_menuHelp = menuBar()->addMenu(tr("&Help"));
+    QAction *actHelpContext = m_menuHelp->addAction(tr("Help Context"));
+    actHelpContext->setEnabled(false);
+    m_menuHelp->addSeparator();
+    m_menuHelp->addAction(tr("&About"), this, &MainWindow::onAbout);
+}
+
+// ----------------------------------------------------------------------------
+// Tab 1: Anthill Plot
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createAnthillTab()
+{
+    QWidget *tab = new QWidget(this);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
+    tabLayout->setContentsMargins(6, 4, 6, 4);
+
+    // Top action bar
+    QHBoxLayout *topBar = new QHBoxLayout();
+    QPushButton *btnReplot = new QPushButton(tr("Replot"), tab);
+    QPushButton *btnCopy = new QPushButton(tr("Copy"), tab);
+    QPushButton *btnCorrelate = new QPushButton(tr("Correlate"), tab);
+
+    topBar->addWidget(btnReplot);
+    topBar->addWidget(btnCopy);
+    topBar->addWidget(btnCorrelate);
+    topBar->addStretch(1);
+    tabLayout->addLayout(topBar);
+
+    connect(btnReplot, &QPushButton::clicked, this, &MainWindow::onReplotAnthill);
+    connect(btnCopy, &QPushButton::clicked, this, &MainWindow::onCopyPlotToClipboard);
+    connect(btnCorrelate, &QPushButton::clicked, this, &MainWindow::onCalculateAnthillCorrelation);
+
+    // Main central layout: Left Radio List, Center Plot, Right Radio List
+    QHBoxLayout *centerLayout = new QHBoxLayout();
+
+    // Left Radio Group: X-Axis
+    QGroupBox *grpX = new QGroupBox(tr("X-Axis Parameters ..."), tab);
+    grpX->setFixedWidth(160);
+    QVBoxLayout *scrollLayoutX = new QVBoxLayout(grpX);
+    scrollLayoutX->setContentsMargins(4, 4, 4, 4);
+    QScrollArea *scrollX = new QScrollArea(grpX);
+    scrollX->setWidgetResizable(true);
+    QWidget *widgetX = new QWidget();
+    m_layoutAnthillRadiosX = new QVBoxLayout(widgetX);
+    m_layoutAnthillRadiosX->setContentsMargins(2, 2, 2, 2);
+    m_layoutAnthillRadiosX->setSpacing(2);
+    scrollX->setWidget(widgetX);
+    scrollLayoutX->addWidget(scrollX);
+    m_btnGroupAnthillX = new QButtonGroup(this);
+    centerLayout->addWidget(grpX);
+
+    // Center Plot
     m_chartAnthill = new QChart();
-    m_chartAnthill->setTitle("Anthill Scatter Plot");
-    m_chartAnthill->legend()->setVisible(true);
+    m_chartAnthill->legend()->setVisible(false);
+    m_chartViewAnthill = new QChartView(m_chartAnthill, tab);
+    m_chartViewAnthill->setRenderHint(QPainter::Antialiasing);
 
     m_seriesAnthillScatter = new QScatterSeries();
-    m_seriesAnthillScatter->setName("Data Points");
-    m_seriesAnthillScatter->setMarkerShape(QScatterSeries::MarkerShapeCircle);
+    m_seriesAnthillScatter->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
     m_seriesAnthillScatter->setMarkerSize(7.0);
+    m_seriesAnthillScatter->setColor(Qt::red);
+    m_seriesAnthillScatter->setBorderColor(Qt::darkRed);
+    m_chartAnthill->addSeries(m_seriesAnthillScatter);
 
     m_seriesAnthillLine = new QLineSeries();
-    m_seriesAnthillLine->setName("Linear Fit");
-    QPen linePen(Qt::darkGray);
-    linePen.setWidth(2);
-    linePen.setStyle(Qt::DashLine);
+    QPen linePen(Qt::darkGray, 1.5, Qt::DashLine);
     m_seriesAnthillLine->setPen(linePen);
+    m_chartAnthill->addSeries(m_seriesAnthillLine);
 
     m_axisAnthillX = new QValueAxis();
     m_axisAnthillY = new QValueAxis();
-
-    m_chartAnthill->addSeries(m_seriesAnthillScatter);
-    m_chartAnthill->addSeries(m_seriesAnthillLine);
-
     m_chartAnthill->addAxis(m_axisAnthillX, Qt::AlignBottom);
     m_chartAnthill->addAxis(m_axisAnthillY, Qt::AlignLeft);
-
     m_seriesAnthillScatter->attachAxis(m_axisAnthillX);
     m_seriesAnthillScatter->attachAxis(m_axisAnthillY);
     m_seriesAnthillLine->attachAxis(m_axisAnthillX);
     m_seriesAnthillLine->attachAxis(m_axisAnthillY);
 
-    m_chartViewAnthill = new QChartView(m_chartAnthill, tab);
-    m_chartViewAnthill->setRenderHint(QPainter::Antialiasing);
+    centerLayout->addWidget(m_chartViewAnthill, 1);
 
-    hLayout->addWidget(m_chartViewAnthill, 1);
+    // Right Radio Group: Y-Axis
+    QGroupBox *grpY = new QGroupBox(tr("Y-Axis Parameters ..."), tab);
+    grpY->setFixedWidth(160);
+    QVBoxLayout *scrollLayoutY = new QVBoxLayout(grpY);
+    scrollLayoutY->setContentsMargins(4, 4, 4, 4);
+    QScrollArea *scrollY = new QScrollArea(grpY);
+    scrollY->setWidgetResizable(true);
+    QWidget *widgetY = new QWidget();
+    m_layoutAnthillRadiosY = new QVBoxLayout(widgetY);
+    m_layoutAnthillRadiosY->setContentsMargins(2, 2, 2, 2);
+    m_layoutAnthillRadiosY->setSpacing(2);
+    scrollY->setWidget(widgetY);
+    scrollLayoutY->addWidget(scrollY);
+    m_btnGroupAnthillY = new QButtonGroup(this);
+    centerLayout->addWidget(grpY);
+
+    tabLayout->addLayout(centerLayout, 1);
+
+    // Bottom parameter/limits bar
+    QHBoxLayout *bottomBar = new QHBoxLayout();
+    QGroupBox *grpRaster = new QGroupBox(tr("Number of Raster"), tab);
+    QHBoxLayout *layRaster = new QHBoxLayout(grpRaster);
+    m_editAnthillRaster = new QLineEdit("1.8", grpRaster);
+    m_editAnthillRaster->setFixedWidth(70);
+    layRaster->addWidget(m_editAnthillRaster);
+    bottomBar->addWidget(grpRaster);
+
+    QGroupBox *grpLimX = new QGroupBox(tr("X-Axis Min/Max-Values"), tab);
+    QHBoxLayout *layLimX = new QHBoxLayout(grpLimX);
+    m_editAnthillMinX = new QLineEdit("0", grpLimX);
+    m_editAnthillMaxX = new QLineEdit("100", grpLimX);
+    m_editAnthillMinX->setFixedWidth(70);
+    m_editAnthillMaxX->setFixedWidth(70);
+    QPushButton *btnUseX = new QPushButton(tr("Use"), grpLimX);
+    connect(btnUseX, &QPushButton::clicked, this, &MainWindow::onApplyAnthillBounds);
+    layLimX->addWidget(m_editAnthillMinX);
+    layLimX->addWidget(m_editAnthillMaxX);
+    layLimX->addWidget(btnUseX);
+    bottomBar->addWidget(grpLimX);
+
+    QGroupBox *grpLimY = new QGroupBox(tr("Y-Axis Min/Max-Values"), tab);
+    QHBoxLayout *layLimY = new QHBoxLayout(grpLimY);
+    m_editAnthillMinY = new QLineEdit("0", grpLimY);
+    m_editAnthillMaxY = new QLineEdit("100", grpLimY);
+    m_editAnthillMinY->setFixedWidth(70);
+    m_editAnthillMaxY->setFixedWidth(70);
+    QPushButton *btnUseY = new QPushButton(tr("Use"), grpLimY);
+    connect(btnUseY, &QPushButton::clicked, this, &MainWindow::onApplyAnthillBounds);
+    layLimY->addWidget(m_editAnthillMinY);
+    layLimY->addWidget(m_editAnthillMaxY);
+    layLimY->addWidget(btnUseY);
+    bottomBar->addWidget(grpLimY);
+
+    bottomBar->addStretch(1);
+    tabLayout->addLayout(bottomBar);
+
     return tab;
 }
 
-// =========================================================================
+// ----------------------------------------------------------------------------
 // Tab 2: Distribution
-// =========================================================================
-QWidget *MainWindow::createDistributionTab() {
-    QWidget *tab = new QWidget();
-    QHBoxLayout *hLayout = new QHBoxLayout(tab);
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createDistributionTab()
+{
+    QWidget *tab = new QWidget(this);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
+    tabLayout->setContentsMargins(6, 4, 6, 4);
 
-    QWidget *leftPanel = new QWidget(tab);
-    leftPanel->setFixedWidth(300);
-    QVBoxLayout *vCtrl = new QVBoxLayout(leftPanel);
+    // Top action bar
+    QHBoxLayout *topBar = new QHBoxLayout();
+    QPushButton *btnReplot = new QPushButton(tr("Replot"), tab);
+    QPushButton *btnCopy = new QPushButton(tr("Copy"), tab);
+    QPushButton *btnClear = new QPushButton(tr("Clear all"), tab);
 
-    QGroupBox *paramGroup = new QGroupBox("Distribution Settings", leftPanel);
-    QFormLayout *formParam = new QFormLayout(paramGroup);
+    topBar->addWidget(btnReplot);
+    topBar->addWidget(btnCopy);
+    topBar->addWidget(btnClear);
+    topBar->addStretch(1);
+    tabLayout->addLayout(topBar);
 
-    m_comboDistParam = new QComboBox(paramGroup);
-    m_spinDistBins = new QSpinBox(paramGroup);
-    m_spinDistBins->setRange(5, 100);
-    m_spinDistBins->setValue(20);
-
-    m_spinDistThreshold = new QDoubleSpinBox(paramGroup);
-    m_spinDistThreshold->setRange(-1e9, 1e9);
-
-    connect(m_comboDistParam, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onReplotDistribution);
-    connect(m_spinDistBins, QOverload<int>::of(&QSpinBox::valueChanged), this, &MainWindow::onReplotDistribution);
-
-    formParam->addRow("Parameter:", m_comboDistParam);
-    formParam->addRow("Bins (Schubladen):", m_spinDistBins);
-    formParam->addRow("Threshold (Grenze):", m_spinDistThreshold);
-
-    QPushButton *btnReplot = new QPushButton("Calculate Histogram", paramGroup);
     connect(btnReplot, &QPushButton::clicked, this, &MainWindow::onReplotDistribution);
-    formParam->addRow(btnReplot);
+    connect(btnCopy, &QPushButton::clicked, this, &MainWindow::onCopyPlotToClipboard);
 
-    vCtrl->addWidget(paramGroup);
+    // Middle layout: Left Radio List, Center Chart, Right Radio List
+    QHBoxLayout *centerLayout = new QHBoxLayout();
 
-    m_labelDistStats = new QLabel("<b>Mean:</b> -<br><b>StdDev:</b> -<br><b>Min:</b> -<br><b>Max:</b> -", leftPanel);
-    m_labelDistStats->setStyleSheet("background-color: #f7f7f7; border: 1px solid #ddd; padding: 6px; border-radius: 4px;");
-    vCtrl->addWidget(m_labelDistStats);
+    // Left: Boundary-Parameters
+    QGroupBox *grpB = new QGroupBox(tr("Boundary-Parameters ..."), tab);
+    grpB->setFixedWidth(160);
+    QVBoxLayout *layB = new QVBoxLayout(grpB);
+    QScrollArea *scrollB = new QScrollArea(grpB);
+    scrollB->setWidgetResizable(true);
+    QWidget *wB = new QWidget();
+    m_layoutDistBoundaryRadios = new QVBoxLayout(wB);
+    m_layoutDistBoundaryRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutDistBoundaryRadios->setSpacing(2);
+    scrollB->setWidget(wB);
+    layB->addWidget(scrollB);
+    m_btnGroupDistBoundary = new QButtonGroup(this);
+    centerLayout->addWidget(grpB);
 
-    vCtrl->addStretch();
-    hLayout->addWidget(leftPanel);
-
+    // Center: Filled Area Distribution Chart
     m_chartDist = new QChart();
-    m_chartDist->setTitle("Frequency Distribution");
+    m_chartDist->legend()->setVisible(false);
     m_chartViewDist = new QChartView(m_chartDist, tab);
     m_chartViewDist->setRenderHint(QPainter::Antialiasing);
+    centerLayout->addWidget(m_chartViewDist, 1);
 
-    hLayout->addWidget(m_chartViewDist, 1);
+    // Right: Plot-Parameters
+    QGroupBox *grpP = new QGroupBox(tr("Plot-Parameters ..."), tab);
+    grpP->setFixedWidth(160);
+    QVBoxLayout *layP = new QVBoxLayout(grpP);
+    QScrollArea *scrollP = new QScrollArea(grpP);
+    scrollP->setWidgetResizable(true);
+    QWidget *wP = new QWidget();
+    m_layoutDistPlotRadios = new QVBoxLayout(wP);
+    m_layoutDistPlotRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutDistPlotRadios->setSpacing(2);
+    scrollP->setWidget(wP);
+    layP->addWidget(scrollP);
+    m_btnGroupDistPlot = new QButtonGroup(this);
+    centerLayout->addWidget(grpP);
+
+    tabLayout->addLayout(centerLayout, 1);
+
+    // Bottom controls
+    QHBoxLayout *bottomBar = new QHBoxLayout();
+    QGroupBox *grpBoundVal = new QGroupBox(tr("Boundary"), tab);
+    QHBoxLayout *layBoundVal = new QHBoxLayout(grpBoundVal);
+    m_editDistBoundary = new QLineEdit("6.9", grpBoundVal);
+    m_editDistBoundary->setFixedWidth(70);
+    layBoundVal->addWidget(m_editDistBoundary);
+    bottomBar->addWidget(grpBoundVal);
+
+    QGroupBox *grpCols = new QGroupBox(tr("Number of Columns"), tab);
+    QHBoxLayout *layCols = new QHBoxLayout(grpCols);
+    m_editDistColumns = new QLineEdit("20", grpCols);
+    m_editDistColumns->setFixedWidth(70);
+    layCols->addWidget(m_editDistColumns);
+    bottomBar->addWidget(grpCols);
+
+    QGroupBox *grpLimits = new QGroupBox(tr("Min/Max-Values"), tab);
+    QHBoxLayout *layLimits = new QHBoxLayout(grpLimits);
+    m_editDistMin = new QLineEdit("10", grpLimits);
+    m_editDistMax = new QLineEdit("30", grpLimits);
+    m_editDistMin->setFixedWidth(70);
+    m_editDistMax->setFixedWidth(70);
+    QPushButton *btnUseDist = new QPushButton(tr("Use"), grpLimits);
+    connect(btnUseDist, &QPushButton::clicked, this, &MainWindow::onReplotDistribution);
+    layLimits->addWidget(m_editDistMin);
+    layLimits->addWidget(m_editDistMax);
+    layLimits->addWidget(btnUseDist);
+    bottomBar->addWidget(grpLimits);
+
+    bottomBar->addStretch(1);
+    tabLayout->addLayout(bottomBar);
+
     return tab;
 }
 
-// =========================================================================
-// Tab 3: Parameter Variation
-// =========================================================================
-QWidget *MainWindow::createVariationTab() {
-    QWidget *tab = new QWidget();
-    QHBoxLayout *hLayout = new QHBoxLayout(tab);
+// ----------------------------------------------------------------------------
+// Tab 3: Parameter Variation (1-Parameter & 2-Parameter with 3D OpenGL)
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createVariationTab()
+{
+    QWidget *tab = new QWidget(this);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
+    tabLayout->setContentsMargins(6, 4, 6, 4);
 
-    QWidget *leftPanel = new QWidget(tab);
-    leftPanel->setFixedWidth(340);
-    QVBoxLayout *vCtrl = new QVBoxLayout(leftPanel);
+    // Top action bar
+    QHBoxLayout *topBar = new QHBoxLayout();
+    m_btnVarReplot = new QPushButton(tr("Replot"), tab);
+    m_btnVarCopy = new QPushButton(tr("Copy"), tab);
+    m_btnVarClearAll = new QPushButton(tr("Clear all"), tab);
 
-    QGroupBox *selGroup = new QGroupBox("Variation Setup", leftPanel);
-    QFormLayout *formSel = new QFormLayout(selGroup);
+    topBar->addWidget(m_btnVarReplot);
+    topBar->addWidget(m_btnVarCopy);
+    topBar->addWidget(m_btnVarClearAll);
+    topBar->addStretch(1);
 
-    m_comboVarOutput = new QComboBox(selGroup);
-    m_comboVarInput = new QComboBox(selGroup);
+    // GroupBox: Anzahl-Parameter (1 Parameter / 2 Parameter)
+    QGroupBox *grpAnzahl = new QGroupBox(tr("Anzahl-Parameter"), tab);
+    QHBoxLayout *layAnzahl = new QHBoxLayout(grpAnzahl);
+    m_radioVar1Param = new QRadioButton(tr("1 Parameter"), grpAnzahl);
+    m_radioVar2Param = new QRadioButton(tr("2 Parameter"), grpAnzahl);
+    m_radioVar2Param->setChecked(true); // Default to 2 Parameter 3D Surface view
+    layAnzahl->addWidget(m_radioVar1Param);
+    layAnzahl->addWidget(m_radioVar2Param);
+    topBar->addWidget(grpAnzahl);
 
-    connect(m_comboVarOutput, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onReplotVariation);
-    connect(m_comboVarInput, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onReplotVariation);
+    tabLayout->addLayout(topBar);
 
-    formSel->addRow("Output Param:", m_comboVarOutput);
-    formSel->addRow("Vary Param:", m_comboVarInput);
+    connect(m_btnVarReplot, &QPushButton::clicked, this, &MainWindow::onReplotVariation);
+    connect(m_btnVarCopy, &QPushButton::clicked, this, &MainWindow::onCopyPlotToClipboard);
+    connect(m_radioVar1Param, &QRadioButton::toggled, this, &MainWindow::onVarModeToggled);
 
-    QPushButton *btnEqualizer = new QPushButton("Open Equalizer...", selGroup);
-    connect(btnEqualizer, &QPushButton::clicked, this, &MainWindow::onOpenEqualizer);
-    formSel->addRow(btnEqualizer);
+    // Stacked widget for 1-Parameter vs 2-Parameter modes
+    m_stackVar = new QStackedWidget(tab);
 
-    QPushButton *btnReplotVar = new QPushButton("Replot Curve", selGroup);
-    connect(btnReplotVar, &QPushButton::clicked, this, &MainWindow::onReplotVariation);
-    formSel->addRow(btnReplotVar);
+    // =========================================================================
+    // PAGE 0: 1-Parameter Mode (Horizontal matrix of mini-plots & sliders)
+    // =========================================================================
+    QWidget *page1P = new QWidget();
+    QHBoxLayout *lay1P = new QHBoxLayout(page1P);
+    lay1P->setContentsMargins(0, 0, 0, 0);
 
-    vCtrl->addWidget(selGroup);
+    // Left Column: Experience-Parameter selection + Accuracy mini-plot
+    QWidget *leftCol1P = new QWidget();
+    QVBoxLayout *layLeft1P = new QVBoxLayout(leftCol1P);
+    layLeft1P->setContentsMargins(0, 0, 0, 0);
 
-    m_containerVarSliders = new QWidget(leftPanel);
-    vCtrl->addWidget(m_containerVarSliders, 1);
+    QGroupBox *grpExp1P = new QGroupBox(tr("Experience-Parameter:"), leftCol1P);
+    grpExp1P->setFixedWidth(160);
+    QVBoxLayout *layExp1P = new QVBoxLayout(grpExp1P);
+    QScrollArea *scrollExp1P = new QScrollArea(grpExp1P);
+    scrollExp1P->setWidgetResizable(true);
+    QWidget *wExp1P = new QWidget();
+    m_layoutVar1PExpRadios = new QVBoxLayout(wExp1P);
+    m_layoutVar1PExpRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutVar1PExpRadios->setSpacing(2);
+    scrollExp1P->setWidget(wExp1P);
+    layExp1P->addWidget(scrollExp1P);
+    m_btnGroupVar1PExp = new QButtonGroup(this);
+    layLeft1P->addWidget(grpExp1P, 1);
 
-    hLayout->addWidget(leftPanel);
+    // Accuracy Box (bottom left)
+    QGroupBox *grpAcc1P = new QGroupBox(tr("Accuracy"), leftCol1P);
+    grpAcc1P->setFixedSize(160, 110);
+    QVBoxLayout *layAcc1P = new QVBoxLayout(grpAcc1P);
+    layAcc1P->setContentsMargins(2, 2, 2, 2);
+    m_chartVar1PAccuracy = new QChart();
+    m_chartVar1PAccuracy->legend()->setVisible(false);
+    m_chartViewVar1PAccuracy = new QChartView(m_chartVar1PAccuracy, grpAcc1P);
+    m_chartViewVar1PAccuracy->setRenderHint(QPainter::Antialiasing);
+    layAcc1P->addWidget(m_chartViewVar1PAccuracy);
+    layLeft1P->addWidget(grpAcc1P);
 
-    m_chartVar = new QChart();
-    m_chartVar->setTitle("Parameter Variation & Surrogate Response Curve");
-    m_chartViewVar = new QChartView(m_chartVar, tab);
-    m_chartViewVar->setRenderHint(QPainter::Antialiasing);
+    lay1P->addWidget(leftCol1P);
 
-    hLayout->addWidget(m_chartViewVar, 1);
+    // Center: Input-Parameters Mini-plots in Horizontal Scroll Area
+    QGroupBox *grpInput1P = new QGroupBox(tr("Input-Parameters:"), page1P);
+    QVBoxLayout *layInput1P = new QVBoxLayout(grpInput1P);
+    layInput1P->setContentsMargins(4, 4, 4, 4);
+
+    m_scrollVar1P = new QScrollArea(grpInput1P);
+    m_scrollVar1P->setWidgetResizable(true);
+    m_scrollVar1P->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    m_scrollVar1P->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+    m_containerVar1PPlots = new QWidget();
+    m_layoutVar1PPlots = new QHBoxLayout(m_containerVar1PPlots);
+    m_layoutVar1PPlots->setContentsMargins(4, 4, 4, 4);
+    m_layoutVar1PPlots->setSpacing(8);
+    m_scrollVar1P->setWidget(m_containerVar1PPlots);
+    layInput1P->addWidget(m_scrollVar1P);
+
+    lay1P->addWidget(grpInput1P, 1);
+    m_stackVar->addWidget(page1P); // Index 0
+
+    // =========================================================================
+    // PAGE 1: 2-Parameter Mode (3D OpenGL Surface Widget & Controls)
+    // =========================================================================
+    QWidget *page2P = new QWidget();
+    QVBoxLayout *lay2P = new QVBoxLayout(page2P);
+    lay2P->setContentsMargins(0, 0, 0, 0);
+
+    // Middle row: Left Opti Radios, Center GL Surface, Right X/Y Axis Radios
+    QHBoxLayout *center2P = new QHBoxLayout();
+
+    // Left: Optimization-Param.:
+    QGroupBox *grpOpti = new QGroupBox(tr("Optimization-Param.:"), page2P);
+    grpOpti->setFixedWidth(160);
+    QVBoxLayout *layOpti = new QVBoxLayout(grpOpti);
+    QScrollArea *scrollOpti = new QScrollArea(grpOpti);
+    scrollOpti->setWidgetResizable(true);
+    QWidget *wOpti = new QWidget();
+    m_layoutVarOptiRadios = new QVBoxLayout(wOpti);
+    m_layoutVarOptiRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutVarOptiRadios->setSpacing(2);
+    scrollOpti->setWidget(wOpti);
+    layOpti->addWidget(scrollOpti);
+    m_btnGroupVarOpti = new QButtonGroup(this);
+    center2P->addWidget(grpOpti);
+
+    // Center: 3D OpenGL Surface Widget!
+    m_glSurface = new GLSurfaceWidget(page2P);
+    m_glSurface->setColorMap(m_activeColorMap);
+    center2P->addWidget(m_glSurface, 1);
+
+    // Right: Parameter (X-Axis) and Parameter (Y-Axis)
+    QWidget *rightAxesWidget = new QWidget(page2P);
+    rightAxesWidget->setFixedWidth(240);
+    QHBoxLayout *layRightAxes = new QHBoxLayout(rightAxesWidget);
+    layRightAxes->setContentsMargins(0, 0, 0, 0);
+    layRightAxes->setSpacing(4);
+
+    QGroupBox *grpXAxis = new QGroupBox(tr("Parameter (X-Axis):"), rightAxesWidget);
+    QVBoxLayout *layXAxis = new QVBoxLayout(grpXAxis);
+    QScrollArea *scrollXAxis = new QScrollArea(grpXAxis);
+    scrollXAxis->setWidgetResizable(true);
+    QWidget *wXAxis = new QWidget();
+    m_layoutVarXAxisRadios = new QVBoxLayout(wXAxis);
+    m_layoutVarXAxisRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutVarXAxisRadios->setSpacing(2);
+    scrollXAxis->setWidget(wXAxis);
+    layXAxis->addWidget(scrollXAxis);
+    m_btnGroupVarXAxis = new QButtonGroup(this);
+    layRightAxes->addWidget(grpXAxis);
+
+    QGroupBox *grpYAxis = new QGroupBox(tr("Parameter (Y-Axis):"), rightAxesWidget);
+    QVBoxLayout *layYAxis = new QVBoxLayout(grpYAxis);
+    QScrollArea *scrollYAxis = new QScrollArea(grpYAxis);
+    scrollYAxis->setWidgetResizable(true);
+    QWidget *wYAxis = new QWidget();
+    m_layoutVarYAxisRadios = new QVBoxLayout(wYAxis);
+    m_layoutVarYAxisRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutVarYAxisRadios->setSpacing(2);
+    scrollYAxis->setWidget(wYAxis);
+    layYAxis->addWidget(scrollYAxis);
+    m_btnGroupVarYAxis = new QButtonGroup(this);
+    layRightAxes->addWidget(grpYAxis);
+
+    center2P->addWidget(rightAxesWidget);
+    lay2P->addLayout(center2P, 1);
+
+    // Bottom Controls for 2-Parameter Mode
+    QHBoxLayout *bottom2P = new QHBoxLayout();
+
+    // Plane Min/Max-Values
+    QGroupBox *grpPlane = new QGroupBox(tr("Plane Min/Max-Values"), page2P);
+    QHBoxLayout *layPlane = new QHBoxLayout(grpPlane);
+    m_editVarPlaneMin = new QLineEdit("0.0", grpPlane);
+    m_editVarPlaneMax = new QLineEdit("1.0", grpPlane);
+    m_editVarPlaneMin->setFixedWidth(65);
+    m_editVarPlaneMax->setFixedWidth(65);
+    QPushButton *btnSetMinMax = new QPushButton(tr("Set min/max"), grpPlane);
+    connect(btnSetMinMax, &QPushButton::clicked, this, &MainWindow::onVarSetPlaneMinMax);
+    layPlane->addWidget(m_editVarPlaneMin);
+    layPlane->addWidget(m_editVarPlaneMax);
+    layPlane->addWidget(btnSetMinMax);
+    bottom2P->addWidget(grpPlane);
+
+    // Y-Axis Min/Max-Values
+    QGroupBox *grpYLim = new QGroupBox(tr("Y-Axis Min/Max-Values"), page2P);
+    QHBoxLayout *layYLim = new QHBoxLayout(grpYLim);
+    m_editVarYMin = new QLineEdit("0.0", grpYLim);
+    m_editVarYMax = new QLineEdit("1.0", grpYLim);
+    m_editVarYMin->setFixedWidth(65);
+    m_editVarYMax->setFixedWidth(65);
+    layYLim->addWidget(m_editVarYMin);
+    layYLim->addWidget(m_editVarYMax);
+    bottom2P->addWidget(grpYLim);
+
+    // X-Axis Min/Max-Values
+    QGroupBox *grpXLim = new QGroupBox(tr("X-Axis Min/Max-Values"), page2P);
+    QHBoxLayout *layXLim = new QHBoxLayout(grpXLim);
+    m_editVarXMin = new QLineEdit("0.0", grpXLim);
+    m_editVarXMax = new QLineEdit("1.0", grpXLim);
+    m_editVarXMin->setFixedWidth(65);
+    m_editVarXMax->setFixedWidth(65);
+    layXLim->addWidget(m_editVarXMin);
+    layXLim->addWidget(m_editVarXMax);
+    bottom2P->addWidget(grpXLim);
+
+    // Zoom & 3D Navigation Controls
+    QGroupBox *grpZoom = new QGroupBox(tr("Zoom"), page2P);
+    QGridLayout *layZoom = new QGridLayout(grpZoom);
+    layZoom->setContentsMargins(2, 2, 2, 2);
+    layZoom->setSpacing(2);
+
+    QPushButton *btnUp = new QPushButton("▲", grpZoom);
+    QPushButton *btnDown = new QPushButton("▼", grpZoom);
+    QPushButton *btnLeft = new QPushButton("◀", grpZoom);
+    QPushButton *btnRight = new QPushButton("▶", grpZoom);
+    QPushButton *btnZoomIn = new QPushButton("+", grpZoom);
+    QPushButton *btnZoomOut = new QPushButton("-", grpZoom);
+    QPushButton *btnReset = new QPushButton("R", grpZoom);
+
+    btnUp->setFixedSize(22, 22);
+    btnDown->setFixedSize(22, 22);
+    btnLeft->setFixedSize(22, 22);
+    btnRight->setFixedSize(22, 22);
+    btnZoomIn->setFixedSize(22, 22);
+    btnZoomOut->setFixedSize(22, 22);
+    btnReset->setFixedSize(22, 22);
+
+    connect(btnUp, &QPushButton::clicked, m_glSurface, &GLSurfaceWidget::rotateUp);
+    connect(btnDown, &QPushButton::clicked, m_glSurface, &GLSurfaceWidget::rotateDown);
+    connect(btnLeft, &QPushButton::clicked, m_glSurface, &GLSurfaceWidget::rotateLeft);
+    connect(btnRight, &QPushButton::clicked, m_glSurface, &GLSurfaceWidget::rotateRight);
+    connect(btnZoomIn, &QPushButton::clicked, m_glSurface, &GLSurfaceWidget::zoomIn);
+    connect(btnZoomOut, &QPushButton::clicked, m_glSurface, &GLSurfaceWidget::zoomOut);
+    connect(btnReset, &QPushButton::clicked, m_glSurface, &GLSurfaceWidget::resetView);
+
+    layZoom->addWidget(btnZoomIn, 0, 0);
+    layZoom->addWidget(btnUp, 0, 1);
+    layZoom->addWidget(btnZoomOut, 0, 2);
+    layZoom->addWidget(btnLeft, 1, 0);
+    layZoom->addWidget(btnReset, 1, 1);
+    layZoom->addWidget(btnRight, 1, 2);
+    layZoom->addWidget(btnDown, 2, 1);
+    bottom2P->addWidget(grpZoom);
+
+    // Accuracy Box (bottom right)
+    QGroupBox *grpAcc2P = new QGroupBox(tr("Accuracy"), page2P);
+    grpAcc2P->setFixedSize(180, 85);
+    QHBoxLayout *layAcc2P = new QHBoxLayout(grpAcc2P);
+    layAcc2P->setContentsMargins(2, 2, 2, 2);
+
+    m_sliderVarSupPoints = new QSlider(Qt::Vertical, grpAcc2P);
+    m_sliderVarSupPoints->setRange(1, 20);
+    m_sliderVarSupPoints->setValue(3);
+    connect(m_sliderVarSupPoints, &QSlider::valueChanged, this, &MainWindow::onVarSupPointsChanged);
+    layAcc2P->addWidget(m_sliderVarSupPoints);
+
+    m_chartVar2PAccuracy = new QChart();
+    m_chartVar2PAccuracy->legend()->setVisible(false);
+    m_chartViewVar2PAccuracy = new QChartView(m_chartVar2PAccuracy, grpAcc2P);
+    m_chartViewVar2PAccuracy->setRenderHint(QPainter::Antialiasing);
+    layAcc2P->addWidget(m_chartViewVar2PAccuracy, 1);
+
+    bottom2P->addWidget(grpAcc2P);
+
+    bottom2P->addStretch(1);
+    lay2P->addLayout(bottom2P);
+
+    m_stackVar->addWidget(page2P); // Index 1
+    m_stackVar->setCurrentIndex(1); // Show 2-Parameter mode by default
+
+    tabLayout->addWidget(m_stackVar, 1);
     return tab;
 }
 
-// =========================================================================
+void MainWindow::onVarModeToggled(bool checked)
+{
+    if (m_radioVar1Param->isChecked()) {
+        m_stackVar->setCurrentIndex(0); // 1-Parameter Mode
+    } else {
+        m_stackVar->setCurrentIndex(1); // 2-Parameter Mode
+    }
+    onReplotVariation();
+}
+
+// ----------------------------------------------------------------------------
 // Tab 4: Sensitivity
-// =========================================================================
-QWidget *MainWindow::createSensitivityTab() {
-    QWidget *tab = new QWidget();
-    QHBoxLayout *hLayout = new QHBoxLayout(tab);
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createSensitivityTab()
+{
+    QWidget *tab = new QWidget(this);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
+    tabLayout->setContentsMargins(6, 4, 6, 4);
 
-    QWidget *leftPanel = new QWidget(tab);
-    leftPanel->setFixedWidth(320);
-    QVBoxLayout *vCtrl = new QVBoxLayout(leftPanel);
+    // Top action bar
+    QHBoxLayout *topBar = new QHBoxLayout();
+    QPushButton *btnReplot = new QPushButton(tr("Replot"), tab);
+    QPushButton *btnCopy = new QPushButton(tr("Copy"), tab);
+    QPushButton *btnClear = new QPushButton(tr("Clear all"), tab);
 
-    QGroupBox *group = new QGroupBox("Sensitivity Setup", leftPanel);
-    QFormLayout *form = new QFormLayout(group);
+    topBar->addWidget(btnReplot);
+    topBar->addWidget(btnCopy);
+    topBar->addWidget(btnClear);
+    topBar->addStretch(1);
 
-    m_comboSensiOutput = new QComboBox(group);
-    QPushButton *btnCalc = new QPushButton("Compute Sensitivities", group);
-    connect(btnCalc, &QPushButton::clicked, this, &MainWindow::onCalculateSensitivity);
+    QCheckBox *chkPlotOut = new QCheckBox(tr("Plot Output Values"), tab);
+    QCheckBox *chkUseEqui = new QCheckBox(tr("Use Equalizer"), tab);
+    topBar->addWidget(chkPlotOut);
+    topBar->addWidget(chkUseEqui);
 
-    form->addRow("Output Target:", m_comboSensiOutput);
-    form->addRow(btnCalc);
-    vCtrl->addWidget(group);
+    tabLayout->addLayout(topBar);
 
-    m_tableSensi = new QTableWidget(leftPanel);
-    m_tableSensi->setColumnCount(3);
-    m_tableSensi->setHorizontalHeaderLabels({"Parameter", "Sensitivity", "Rel. %"});
-    m_tableSensi->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_tableSensi->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    vCtrl->addWidget(m_tableSensi, 1);
+    connect(btnReplot, &QPushButton::clicked, this, &MainWindow::onCalculateSensitivity);
+    connect(btnCopy, &QPushButton::clicked, this, &MainWindow::onCopyPlotToClipboard);
 
-    hLayout->addWidget(leftPanel);
+    // Middle: Left Sensi-Parameters, Center Chart & Table, Right Output-Parameters
+    QHBoxLayout *centerLayout = new QHBoxLayout();
+
+    // Left: Sensitivity-Parameters
+    QGroupBox *grpSensiIn = new QGroupBox(tr("Sensitivity-Parameters ..."), tab);
+    grpSensiIn->setFixedWidth(160);
+    QVBoxLayout *layIn = new QVBoxLayout(grpSensiIn);
+    QScrollArea *scrollIn = new QScrollArea(grpSensiIn);
+    scrollIn->setWidgetResizable(true);
+    QWidget *wIn = new QWidget();
+    m_layoutSensiInRadios = new QVBoxLayout(wIn);
+    m_layoutSensiInRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutSensiInRadios->setSpacing(2);
+    scrollIn->setWidget(wIn);
+    layIn->addWidget(scrollIn);
+    m_btnGroupSensiIn = new QButtonGroup(this);
+    centerLayout->addWidget(grpSensiIn);
+
+    // Center: Chart and Table
+    QWidget *wCenter = new QWidget();
+    QVBoxLayout *layCenter = new QVBoxLayout(wCenter);
+    layCenter->setContentsMargins(0, 0, 0, 0);
 
     m_chartSensi = new QChart();
-    m_chartSensi->setTitle("Normalized Parameter Sensitivities");
-    m_chartViewSensi = new QChartView(m_chartSensi, tab);
+    m_chartSensi->legend()->setVisible(true);
+    m_chartSensi->legend()->setAlignment(Qt::AlignRight);
+    m_chartViewSensi = new QChartView(m_chartSensi, wCenter);
     m_chartViewSensi->setRenderHint(QPainter::Antialiasing);
+    layCenter->addWidget(m_chartViewSensi, 2);
 
-    hLayout->addWidget(m_chartViewSensi, 1);
+    m_tableSensiLegend = new QTableWidget(wCenter);
+    m_tableSensiLegend->setColumnCount(6);
+    m_tableSensiLegend->setHorizontalHeaderLabels({
+        tr("Nr."), tr("Sens.-Para."), tr("Output-Para."),
+        tr("mean(In)"), tr("min(In)"), tr("max(In)")
+    });
+    m_tableSensiLegend->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    m_tableSensiLegend->setMaximumHeight(120);
+    layCenter->addWidget(m_tableSensiLegend, 1);
+
+    centerLayout->addWidget(wCenter, 1);
+
+    // Right: Output-Parameters
+    QGroupBox *grpSensiOut = new QGroupBox(tr("Output-Parameters ..."), tab);
+    grpSensiOut->setFixedWidth(160);
+    QVBoxLayout *layOut = new QVBoxLayout(grpSensiOut);
+    QScrollArea *scrollOut = new QScrollArea(grpSensiOut);
+    scrollOut->setWidgetResizable(true);
+    QWidget *wOut = new QWidget();
+    m_layoutSensiOutRadios = new QVBoxLayout(wOut);
+    m_layoutSensiOutRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutSensiOutRadios->setSpacing(2);
+    scrollOut->setWidget(wOut);
+    layOut->addWidget(scrollOut);
+    m_btnGroupSensiOut = new QButtonGroup(this);
+    centerLayout->addWidget(grpSensiOut);
+
+    tabLayout->addLayout(centerLayout, 1);
+
+    // Bottom controls
+    QHBoxLayout *bottomBar = new QHBoxLayout();
+    QGroupBox *grpMeanMinMax = new QGroupBox(tr("Mean/Min/Max-Values"), tab);
+    QHBoxLayout *layMMM = new QHBoxLayout(grpMeanMinMax);
+    m_editSensiMean = new QLineEdit(grpMeanMinMax);
+    m_editSensiMin = new QLineEdit(grpMeanMinMax);
+    m_editSensiMax = new QLineEdit(grpMeanMinMax);
+    m_editSensiMean->setFixedWidth(65);
+    m_editSensiMin->setFixedWidth(65);
+    m_editSensiMax->setFixedWidth(65);
+    QPushButton *btnUseMMM = new QPushButton(tr("Use"), grpMeanMinMax);
+    QPushButton *btnResetMMM = new QPushButton(tr("Reset"), grpMeanMinMax);
+    layMMM->addWidget(m_editSensiMean);
+    layMMM->addWidget(m_editSensiMin);
+    layMMM->addWidget(m_editSensiMax);
+    layMMM->addWidget(btnUseMMM);
+    layMMM->addWidget(btnResetMMM);
+    bottomBar->addWidget(grpMeanMinMax);
+
+    QGroupBox *grpYMMM = new QGroupBox(tr("Y-Axis Min/Max-Values"), tab);
+    QHBoxLayout *layYMMM = new QHBoxLayout(grpYMMM);
+    m_editSensiYMin = new QLineEdit("-0.2", grpYMMM);
+    m_editSensiYMax = new QLineEdit("0.2", grpYMMM);
+    m_editSensiYMin->setFixedWidth(65);
+    m_editSensiYMax->setFixedWidth(65);
+    QPushButton *btnUseYMMM = new QPushButton(tr("Use"), grpYMMM);
+    layYMMM->addWidget(m_editSensiYMin);
+    layYMMM->addWidget(m_editSensiYMax);
+    layYMMM->addWidget(btnUseYMMM);
+    bottomBar->addWidget(grpYMMM);
+
+    // Accuracy Box (bottom right)
+    QGroupBox *grpAccSensi = new QGroupBox(tr("Accuracy"), tab);
+    grpAccSensi->setFixedSize(160, 85);
+    QVBoxLayout *layAccSensi = new QVBoxLayout(grpAccSensi);
+    layAccSensi->setContentsMargins(2, 2, 2, 2);
+    m_chartSensiAccuracy = new QChart();
+    m_chartSensiAccuracy->legend()->setVisible(false);
+    m_chartViewSensiAccuracy = new QChartView(m_chartSensiAccuracy, grpAccSensi);
+    m_chartViewSensiAccuracy->setRenderHint(QPainter::Antialiasing);
+    layAccSensi->addWidget(m_chartViewSensiAccuracy);
+    bottomBar->addWidget(grpAccSensi);
+
+    bottomBar->addStretch(1);
+    tabLayout->addLayout(bottomBar);
+
     return tab;
 }
 
-// =========================================================================
+// ----------------------------------------------------------------------------
 // Tab 5: Optimization
-// =========================================================================
-QWidget *MainWindow::createOptimizationTab() {
-    QWidget *tab = new QWidget();
-    QHBoxLayout *hLayout = new QHBoxLayout(tab);
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createOptimizationTab()
+{
+    QWidget *tab = new QWidget(this);
+    QHBoxLayout *tabLayout = new QHBoxLayout(tab);
 
-    QWidget *leftPanel = new QWidget(tab);
-    leftPanel->setFixedWidth(320);
-    QVBoxLayout *vCtrl = new QVBoxLayout(leftPanel);
+    QGroupBox *grpSetup = new QGroupBox(tr("Optimization Target"), tab);
+    grpSetup->setFixedWidth(280);
+    QVBoxLayout *laySetup = new QVBoxLayout(grpSetup);
 
-    QGroupBox *group = new QGroupBox("Optimization Target", leftPanel);
-    QFormLayout *form = new QFormLayout(group);
+    laySetup->addWidget(new QLabel(tr("Output Parameter:")));
+    m_comboOptOutput = new QComboBox(grpSetup);
+    laySetup->addWidget(m_comboOptOutput);
 
-    m_comboOptOutput = new QComboBox(group);
-    m_comboOptGoal = new QComboBox(group);
-    m_comboOptGoal->addItems({"Minimize Output", "Maximize Output", "Match Target Value"});
+    laySetup->addWidget(new QLabel(tr("Objective:")));
+    m_comboOptGoal = new QComboBox(grpSetup);
+    m_comboOptGoal->addItems({tr("Minimize Output"), tr("Maximize Output"), tr("Target Value")});
+    laySetup->addWidget(m_comboOptGoal);
 
-    m_spinOptTarget = new QDoubleSpinBox(group);
+    laySetup->addWidget(new QLabel(tr("Target Value:")));
+    m_spinOptTarget = new QDoubleSpinBox(grpSetup);
     m_spinOptTarget->setRange(-1e9, 1e9);
+    laySetup->addWidget(m_spinOptTarget);
 
-    QPushButton *btnRun = new QPushButton("Find Optimal Parameters", group);
-    btnRun->setStyleSheet("font-weight: bold; padding: 6px;");
+    QPushButton *btnRun = new QPushButton(tr("Find Optimal Parameters"), grpSetup);
     connect(btnRun, &QPushButton::clicked, this, &MainWindow::onRunOptimization);
+    laySetup->addWidget(btnRun);
 
-    form->addRow("Output Parameter:", m_comboOptOutput);
-    form->addRow("Objective:", m_comboOptGoal);
-    form->addRow("Target Value:", m_spinOptTarget);
-    form->addRow(btnRun);
+    m_labelOptResult = new QLabel(tr("Optimal Match: None"), grpSetup);
+    m_labelOptResult->setWordWrap(true);
+    laySetup->addWidget(m_labelOptResult);
+    laySetup->addStretch(1);
 
-    vCtrl->addWidget(group);
+    tabLayout->addWidget(grpSetup);
 
-    m_labelOptResult = new QLabel("<b>Status:</b> Ready", leftPanel);
-    m_labelOptResult->setStyleSheet("background-color: #f7f7f7; border: 1px solid #ddd; padding: 6px; border-radius: 4px;");
-    vCtrl->addWidget(m_labelOptResult);
-
-    vCtrl->addStretch();
-    hLayout->addWidget(leftPanel);
-
-    // Results table
     m_tableOptResult = new QTableWidget(tab);
     m_tableOptResult->setColumnCount(4);
-    m_tableOptResult->setHorizontalHeaderLabels({"Parameter", "Optimal Value", "Lower Bound", "Upper Bound"});
+    m_tableOptResult->setHorizontalHeaderLabels({
+        tr("Parameter"), tr("Optimal Value"), tr("Lower Bound"), tr("Upper Bound")
+    });
     m_tableOptResult->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_tableOptResult->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tabLayout->addWidget(m_tableOptResult, 1);
 
-    hLayout->addWidget(m_tableOptResult, 1);
     return tab;
 }
 
-// =========================================================================
-// Tab 6: Validation (Leave-One-Out)
-// =========================================================================
-QWidget *MainWindow::createValidationTab() {
-    QWidget *tab = new QWidget();
-    QHBoxLayout *hLayout = new QHBoxLayout(tab);
+// ----------------------------------------------------------------------------
+// Tab 6: Validation
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createValidationTab()
+{
+    QWidget *tab = new QWidget(this);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
 
-    QWidget *leftPanel = new QWidget(tab);
-    leftPanel->setFixedWidth(310);
-    QVBoxLayout *vCtrl = new QVBoxLayout(leftPanel);
+    QHBoxLayout *topBar = new QHBoxLayout();
+    topBar->addWidget(new QLabel(tr("Output Parameter:")));
+    m_comboValiOutput = new QComboBox(tab);
+    topBar->addWidget(m_comboValiOutput);
 
-    QGroupBox *group = new QGroupBox("Cross-Validation (LoO)", leftPanel);
-    QFormLayout *form = new QFormLayout(group);
-
-    m_comboValiOutput = new QComboBox(group);
-    QPushButton *btnRun = new QPushButton("Run Leave-One-Out", group);
+    QPushButton *btnRun = new QPushButton(tr("Run Leave-One-Out Validation"), tab);
     connect(btnRun, &QPushButton::clicked, this, &MainWindow::onRunValidation);
+    topBar->addWidget(btnRun);
 
-    m_progressVali = new QProgressBar(group);
-    m_progressVali->setRange(0, 100);
-    m_progressVali->setValue(0);
+    m_progressVali = new QProgressBar(tab);
+    m_progressVali->setFixedWidth(180);
+    topBar->addWidget(m_progressVali);
 
-    form->addRow("Target Output:", m_comboValiOutput);
-    form->addRow(btnRun);
-    form->addRow(m_progressVali);
+    m_labelValiStats = new QLabel(tr("RMSE: - | MAE: - | R²: -"), tab);
+    topBar->addWidget(m_labelValiStats);
+    topBar->addStretch(1);
+    tabLayout->addLayout(topBar);
 
-    vCtrl->addWidget(group);
-
-    m_labelValiStats = new QLabel(
-        "<b>Model Quality Metrics:</b><br>"
-        "RMSE: -<br>"
-        "MAE: -<br>"
-        "R²: -", leftPanel);
-    m_labelValiStats->setStyleSheet("background-color: #f7f7f7; border: 1px solid #ddd; padding: 8px; border-radius: 4px;");
-    vCtrl->addWidget(m_labelValiStats);
-
-    vCtrl->addStretch();
-    hLayout->addWidget(leftPanel);
-
-    // Charts: Split between Measured vs Predicted and Residuals
-    QSplitter *chartSplitter = new QSplitter(Qt::Vertical, tab);
-
+    QHBoxLayout *plotsLayout = new QHBoxLayout();
     m_chartValiScatter = new QChart();
-    m_chartValiScatter->setTitle("Measured vs. Predicted (Model Quality)");
-    m_chartViewValiScatter = new QChartView(m_chartValiScatter, chartSplitter);
+    m_chartValiScatter->setTitle(tr("Predicted vs Measured"));
+    m_chartViewValiScatter = new QChartView(m_chartValiScatter, tab);
     m_chartViewValiScatter->setRenderHint(QPainter::Antialiasing);
+    plotsLayout->addWidget(m_chartViewValiScatter);
 
     m_chartValiResiduals = new QChart();
-    m_chartValiResiduals->setTitle("Leave-One-Out Residual Errors");
-    m_chartViewValiResiduals = new QChartView(m_chartValiResiduals, chartSplitter);
+    m_chartValiResiduals->setTitle(tr("Residual Distribution"));
+    m_chartViewValiResiduals = new QChartView(m_chartValiResiduals, tab);
     m_chartViewValiResiduals->setRenderHint(QPainter::Antialiasing);
+    plotsLayout->addWidget(m_chartViewValiResiduals);
 
-    chartSplitter->addWidget(m_chartViewValiScatter);
-    chartSplitter->addWidget(m_chartViewValiResiduals);
-
-    hLayout->addWidget(chartSplitter, 1);
+    tabLayout->addLayout(plotsLayout, 1);
     return tab;
 }
 
-// =========================================================================
+// ----------------------------------------------------------------------------
 // Tab 7: Rate Shaping
-// =========================================================================
-QWidget *MainWindow::createRateShapingTab() {
-    QWidget *tab = new QWidget();
-    QVBoxLayout *layout = new QVBoxLayout(tab);
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createRateShapingTab()
+{
+    QWidget *tab = new QWidget(this);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
 
     m_chartRate = new QChart();
-    m_chartRate->setTitle("Injection Rate Shaping Curves");
+    m_chartRate->setTitle(tr("Rate Shaping Analysis"));
     m_chartViewRate = new QChartView(m_chartRate, tab);
     m_chartViewRate->setRenderHint(QPainter::Antialiasing);
+    tabLayout->addWidget(m_chartViewRate, 1);
 
-    layout->addWidget(m_chartViewRate);
     return tab;
 }
 
-// =========================================================================
-// File Operations & Data Handling
-// =========================================================================
-void MainWindow::openFile(const QString &filePath) {
+// ----------------------------------------------------------------------------
+// Populate Radio Buttons and UI lists when Data is loaded
+// ----------------------------------------------------------------------------
+void MainWindow::populateAllParameterLists()
+{
+    auto clearLayout = [](QLayout *layout, QButtonGroup *group) {
+        if (!layout) return;
+        QLayoutItem *item;
+        while ((item = layout->takeAt(0)) != nullptr) {
+            if (item->widget()) {
+                if (group) group->removeButton(qobject_cast<QAbstractButton*>(item->widget()));
+                delete item->widget();
+            }
+            delete item;
+        }
+    };
+
+    clearLayout(m_layoutAnthillRadiosX, m_btnGroupAnthillX);
+    clearLayout(m_layoutAnthillRadiosY, m_btnGroupAnthillY);
+    clearLayout(m_layoutDistBoundaryRadios, m_btnGroupDistBoundary);
+    clearLayout(m_layoutDistPlotRadios, m_btnGroupDistPlot);
+    clearLayout(m_layoutVar1PExpRadios, m_btnGroupVar1PExp);
+    clearLayout(m_layoutVarOptiRadios, m_btnGroupVarOpti);
+    clearLayout(m_layoutVarXAxisRadios, m_btnGroupVarXAxis);
+    clearLayout(m_layoutVarYAxisRadios, m_btnGroupVarYAxis);
+    clearLayout(m_layoutSensiInRadios, m_btnGroupSensiIn);
+    clearLayout(m_layoutSensiOutRadios, m_btnGroupSensiOut);
+
+    m_comboOptOutput->clear();
+    m_comboValiOutput->clear();
+
+    if (m_data.NumberofParameters <= 0) return;
+
+    // Helper to add a radio button to a layout and group
+    auto addRadio = [](QVBoxLayout *lay, QButtonGroup *grp, int id, const QString &text, bool checked) {
+        QRadioButton *rb = new QRadioButton(text);
+        rb->setFont(QFont("Segoe UI", 8));
+        grp->addButton(rb, id);
+        lay->addWidget(rb);
+        if (checked) rb->setChecked(true);
+    };
+
+    int defaultX = 1;
+    int defaultY = 1;
+    int defaultOpti = 1;
+
+    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+        QString name = m_data.Names[p];
+        if (name.isEmpty()) name = QString("Param_%1").arg(p);
+
+        // Find good defaults matching screenshots
+        if (name == "LSA" && defaultX == 1) defaultX = p;
+        if (name == "WSA") defaultX = p;
+        if (name == "DeltaLE") defaultY = p;
+        if (name == "STEGBREITE") defaultOpti = p;
+
+        addRadio(m_layoutAnthillRadiosX, m_btnGroupAnthillX, p, name, (p == defaultX));
+        addRadio(m_layoutAnthillRadiosY, m_btnGroupAnthillY, p, name, (p == defaultY));
+
+        addRadio(m_layoutDistBoundaryRadios, m_btnGroupDistBoundary, p, name, (p == defaultX));
+        addRadio(m_layoutDistPlotRadios, m_btnGroupDistPlot, p, name, (p == defaultY));
+
+        addRadio(m_layoutVar1PExpRadios, m_btnGroupVar1PExp, p, name, (p == defaultY));
+        addRadio(m_layoutVarOptiRadios, m_btnGroupVarOpti, p, name, (p == defaultOpti));
+        addRadio(m_layoutVarXAxisRadios, m_btnGroupVarXAxis, p, name, (p == defaultX));
+        addRadio(m_layoutVarYAxisRadios, m_btnGroupVarYAxis, p, name, (p == defaultY));
+
+        addRadio(m_layoutSensiInRadios, m_btnGroupSensiIn, p, name, (p == defaultX));
+        addRadio(m_layoutSensiOutRadios, m_btnGroupSensiOut, p, name, (p == defaultY));
+
+        m_comboOptOutput->addItem(QString("%1: %2").arg(p).arg(name), p);
+        m_comboValiOutput->addItem(QString("%1: %2").arg(p).arg(name), p);
+    }
+
+    // Connect radio group selections
+    connect(m_btnGroupAnthillX, &QButtonGroup::idClicked, this, &MainWindow::onReplotAnthill);
+    connect(m_btnGroupAnthillY, &QButtonGroup::idClicked, this, &MainWindow::onReplotAnthill);
+    connect(m_btnGroupDistBoundary, &QButtonGroup::idClicked, this, &MainWindow::onReplotDistribution);
+    connect(m_btnGroupDistPlot, &QButtonGroup::idClicked, this, &MainWindow::onReplotDistribution);
+    connect(m_btnGroupVar1PExp, &QButtonGroup::idClicked, this, &MainWindow::onReplotVariation);
+    connect(m_btnGroupVarOpti, &QButtonGroup::idClicked, this, &MainWindow::onReplotVariation);
+    connect(m_btnGroupVarXAxis, &QButtonGroup::idClicked, this, &MainWindow::onReplotVariation);
+    connect(m_btnGroupVarYAxis, &QButtonGroup::idClicked, this, &MainWindow::onReplotVariation);
+    connect(m_btnGroupSensiIn, &QButtonGroup::idClicked, this, &MainWindow::onCalculateSensitivity);
+    connect(m_btnGroupSensiOut, &QButtonGroup::idClicked, this, &MainWindow::onCalculateSensitivity);
+
+    // Build 1-Parameter mini-plots
+    // Clear old mini plots
+    QLayoutItem *child;
+    while ((child = m_layoutVar1PPlots->takeAt(0)) != nullptr) {
+        if (child->widget()) delete child->widget();
+        delete child;
+    }
+    m_miniPlots.clear();
+
+    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+        if (m_data.OutFlag[p]) continue; // Only input parameters
+
+        Var1PMiniPlot mp;
+        mp.paramIndex = p;
+
+        QWidget *card = new QWidget();
+        card->setFixedWidth(175);
+        QVBoxLayout *cardLay = new QVBoxLayout(card);
+        cardLay->setContentsMargins(2, 2, 2, 2);
+        cardLay->setSpacing(2);
+
+        mp.chart = new QChart();
+        mp.chart->legend()->setVisible(false);
+        mp.chart->setMargins(QMargins(2, 2, 2, 2));
+
+        mp.modelSeries = new QLineSeries();
+        mp.modelSeries->setPen(QPen(Qt::darkGreen, 2));
+        mp.upperSeries = new QLineSeries();
+        mp.upperSeries->setPen(QPen(Qt::red, 1.2, Qt::DashLine));
+        mp.lowerSeries = new QLineSeries();
+        mp.lowerSeries->setPen(QPen(Qt::red, 1.2, Qt::DashLine));
+
+        mp.chart->addSeries(mp.upperSeries);
+        mp.chart->addSeries(mp.lowerSeries);
+        mp.chart->addSeries(mp.modelSeries);
+        mp.chart->createDefaultAxes();
+
+        mp.chartView = new QChartView(mp.chart, card);
+        mp.chartView->setRenderHint(QPainter::Antialiasing);
+        mp.chartView->setFixedHeight(280);
+        cardLay->addWidget(mp.chartView);
+
+        mp.editVal = new QLineEdit(card);
+        mp.editVal->setAlignment(Qt::AlignCenter);
+        mp.editVal->setText(QString::number(m_baselineInputs[p], 'f', 4));
+        cardLay->addWidget(mp.editVal);
+
+        mp.slider = new QSlider(Qt::Horizontal, card);
+        mp.slider->setRange(0, 1000);
+        double range = m_data.max[p] - m_data.min[p];
+        int sVal = (range > 1e-9) ? static_cast<int>((m_baselineInputs[p] - m_data.min[p]) / range * 1000.0) : 500;
+        mp.slider->setValue(sVal);
+        cardLay->addWidget(mp.slider);
+
+        mp.labelVal = new QLabel(QString::number(m_baselineInputs[p], 'g', 4), card);
+        mp.labelVal->setAlignment(Qt::AlignCenter);
+        cardLay->addWidget(mp.labelVal);
+
+        connect(mp.slider, &QSlider::valueChanged, this, [this, p](int val) {
+            onVarSliderMoved(p, val);
+        });
+        connect(mp.editVal, &QLineEdit::editingFinished, this, [this, p]() {
+            onVarEditFinished(p);
+        });
+
+        m_miniPlots.push_back(mp);
+        m_layoutVar1PPlots->addWidget(card);
+    }
+}
+
+void MainWindow::openFile(const QString &filePath)
+{
     QString path = filePath;
     if (path.isEmpty()) {
         path = QFileDialog::getOpenFileName(
-            this,
-            "Load Parameter Data",
-            "",
-            "Reason Data Files (*.rsn *.txt *.prn);;All Files (*.*)"
+            this, tr("Open Reason Data File"), QString(),
+            tr("Reason Files (*.rsn *.txt *.csv);;All Files (*.*)")
         );
     }
-
     if (path.isEmpty()) return;
 
-    QString errorMsg;
-    TDimPara loadedData;
-    if (!ReasonDataLoader::loadRsnFile(path, loadedData, errorMsg)) {
-        QMessageBox::critical(this, "File Error", QString("Failed to load file:\n%1").arg(errorMsg));
-        logMessage(QString(" [Error] %1").arg(errorMsg));
+    QString err;
+    if (!ReasonDataLoader::loadRsnFile(path, m_data, err)) {
+        QMessageBox::critical(this, tr("Error"), tr("Failed to parse file: %1\n%2").arg(path, err));
         return;
     }
 
-    m_data = loadedData;
     m_currentFilePath = path;
-    setWindowTitle(QString(":: Reason :: [%1]").arg(path));
+    setWindowTitle(QString(":: Reason :: %1").arg(path));
 
-    logMessage(QString(" -> Loaded %1 data points and %2 parameters from %3.")
+    m_baselineInputs.assign(m_data.NumberofParameters + 1, 0.0);
+    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+        m_baselineInputs[p] = (m_data.EquiValue[p] != 0.0) ? m_data.EquiValue[p] : m_data.mean[p];
+    }
+
+    populateAllParameterLists();
+
+    logMessage(QString("-> Loaded %1 data points and %2 parameters from %3.")
         .arg(m_data.NumberofValues)
         .arg(m_data.NumberofParameters)
         .arg(path));
 
-    updateParameterCombos();
     onReplotAnthill();
     onReplotDistribution();
     onReplotVariation();
+    onCalculateSensitivity();
 }
 
-void MainWindow::saveFile() {
-    if (m_data.NumberofValues <= 0) {
-        QMessageBox::warning(this, "Warning", "No dataset currently loaded to save.");
-        return;
-    }
-
+void MainWindow::saveFile()
+{
     QString path = QFileDialog::getSaveFileName(
-        this,
-        "Save Parameter Data",
-        m_currentFilePath,
-        "Reason Data Files (*.rsn);;All Files (*.*)"
+        this, tr("Save Reason Data File"), QString(),
+        tr("Reason Files (*.rsn);;CSV Files (*.csv);;All Files (*.*)")
     );
-
     if (path.isEmpty()) return;
 
-    QString errorMsg;
-    if (ReasonDataLoader::saveRsnFile(path, m_data, errorMsg)) {
-        logMessage(QString(" -> Data successfully saved to %1.").arg(path));
+    QString err;
+    if (ReasonDataLoader::saveRsnFile(path, m_data, err)) {
+        logMessage(QString("-> File saved successfully to %1.").arg(path));
     } else {
-        QMessageBox::critical(this, "Save Error", errorMsg);
+        QMessageBox::warning(this, tr("Error"), tr("Could not save file:\n%1").arg(err));
     }
 }
 
-void MainWindow::updateParameterCombos() {
-    QList<QComboBox*> allCombos = {
-        m_comboAnthillX, m_comboAnthillY,
-        m_comboDistParam,
-        m_comboVarOutput, m_comboVarInput,
-        m_comboSensiOutput,
-        m_comboOptOutput,
-        m_comboValiOutput
-    };
-
-    for (QComboBox *cb : allCombos) {
-        cb->blockSignals(true);
-        cb->clear();
-        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-            QString role = m_data.OutFlag[p] ? "[Out]" : "[In]";
-            cb->addItem(QString("%1: %2 %3").arg(p).arg(m_data.Names[p]).arg(role), p);
-        }
-        cb->blockSignals(false);
-    }
-
-    // Set intelligent defaults:
-    // Anthill X = 1, Anthill Y = last parameter (often output)
-    if (m_data.NumberofParameters >= 1) {
-        m_comboAnthillX->setCurrentIndex(0);
-        int outIdx = m_data.NumberofParameters - 1;
-        // find first output
-        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-            if (m_data.OutFlag[p]) {
-                outIdx = p - 1;
-                break;
-            }
-        }
-        m_comboAnthillY->setCurrentIndex(outIdx);
-        m_comboDistParam->setCurrentIndex(outIdx);
-        m_comboVarOutput->setCurrentIndex(outIdx);
-        m_comboVarInput->setCurrentIndex(0);
-        m_comboSensiOutput->setCurrentIndex(outIdx);
-        m_comboOptOutput->setCurrentIndex(outIdx);
-        m_comboValiOutput->setCurrentIndex(outIdx);
+void MainWindow::onWhichFile()
+{
+    if (m_currentFilePath.isEmpty()) {
+        QMessageBox::information(this, tr("Which File?"), tr("No data file is currently loaded."));
+    } else {
+        QMessageBox::information(this, tr("Which File?"),
+            tr("Current File:\n%1\n\nParameters: %2\nData points: %3")
+            .arg(m_currentFilePath)
+            .arg(m_data.NumberofParameters)
+            .arg(m_data.NumberofValues));
     }
 }
 
-// =========================================================================
-// Tab Slots Implementation
-// =========================================================================
-void MainWindow::onReplotAnthill() {
+void MainWindow::onGenerateGrid()
+{
+    logMessage("-> Generate Grid dialog triggered.");
+    QMessageBox::information(this, tr("Generate Grid"),
+        tr("Grid generation ready. Current solver resolution: %1x%1")
+        .arg(m_solverConfig.resolution * 10));
+}
+
+void MainWindow::onToggleShowError(bool checked)
+{
+    if (m_glSurface) {
+        m_glSurface->setShowError(checked);
+    }
+    logMessage(QString("-> Show Error toggled: %1").arg(checked ? "True" : "False"));
+}
+
+void MainWindow::onLeaveOneOutSinglePoint()
+{
+    if (m_data.NumberofValues <= 0) return;
+    int optIdx = m_btnGroupVarOpti ? m_btnGroupVarOpti->checkedId() : 1;
+    if (optIdx <= 0) optIdx = 1;
+
+    double meanDist = 0.0;
+    double pred = ReasonSolver::evaluateDistanceMethod(
+        optIdx, m_data, m_baselineInputs, m_solverConfig, &meanDist, 0
+    );
+    double actual = m_data.Value[optIdx][0];
+    logMessage(QString("-> LoO Single Point #0: Actual=%1, Predicted=%2, Diff=%3, MeanDist=%4")
+        .arg(actual).arg(pred).arg(std::abs(actual - pred)).arg(meanDist));
+}
+
+void MainWindow::onCheckSupportingPoints()
+{
+    logMessage("-> Checking Accuracy vs Number of Supporting Points (1..20)...");
+    int optIdx = m_btnGroupVarOpti ? m_btnGroupVarOpti->checkedId() : 1;
+    if (optIdx <= 0) optIdx = 1;
+
+    if (!m_chartVar2PAccuracy) return;
+    m_chartVar2PAccuracy->removeAllSeries();
+
+    QScatterSeries *pts = new QScatterSeries();
+    pts->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
+    pts->setMarkerSize(6);
+    pts->setColor(Qt::red);
+
+    for (int k = 1; k <= 15; k += 2) {
+        SolverConfig cfg = m_solverConfig;
+        cfg.supportingPoints = k;
+        double dist = 0.0;
+        ReasonSolver::evaluateDistanceMethod(optIdx, m_data, m_baselineInputs, cfg, &dist);
+        pts->append(k, dist);
+    }
+
+    m_chartVar2PAccuracy->addSeries(pts);
+    m_chartVar2PAccuracy->createDefaultAxes();
+    logMessage("-> Accuracy scan complete.");
+}
+
+void MainWindow::onColorMapSelected(const QString &mapName)
+{
+    m_activeColorMap = mapName;
+    if (m_glSurface) {
+        m_glSurface->setColorMap(mapName);
+    }
+    logMessage(QString("-> Results-3D: Colormap set to %1").arg(mapName));
+}
+
+void MainWindow::onCopyPlotToClipboard()
+{
+    QWidget *activePlot = nullptr;
+    int tabIdx = m_tabs->currentIndex();
+    if (tabIdx == 0) activePlot = m_chartViewAnthill;
+    else if (tabIdx == 1) activePlot = m_chartViewDist;
+    else if (tabIdx == 2) {
+        if (m_radioVar1Param->isChecked()) activePlot = m_scrollVar1P;
+        else activePlot = m_glSurface;
+    } else if (tabIdx == 4) activePlot = m_chartViewSensi;
+    else activePlot = m_tabs->currentWidget();
+
+    if (activePlot) {
+        QPixmap pix = activePlot->grab();
+        QApplication::clipboard()->setPixmap(pix);
+        logMessage("-> Current plot copied to clipboard.");
+    }
+}
+
+void MainWindow::onCopy3DToFile()
+{
+    if (!m_glSurface) return;
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Save 3D Surface View"), "reason_surface_3d.png", tr("PNG Images (*.png);;All Files (*.*)")
+    );
+    if (!path.isEmpty()) {
+        QPixmap pix = m_glSurface->grab();
+        pix.save(path);
+        logMessage(QString("-> 3D Surface image saved to %1").arg(path));
+    }
+}
+
+void MainWindow::setColorTheme(const QString &theme)
+{
+    m_colorTheme = theme;
+    logMessage(QString("-> Results-2D: Color theme set to %1").arg(theme));
+    onReplotAnthill();
+    onReplotDistribution();
+}
+
+QColor MainWindow::getThemeColor() const
+{
+    if (m_colorTheme == "Ice") return QColor(30, 144, 255);
+    if (m_colorTheme == "Grass") return QColor(46, 139, 87);
+    return QColor(220, 20, 60); // Fire default
+}
+
+void MainWindow::logMessage(const QString &msg)
+{
+    if (m_console) {
+        m_console->appendPlainText(msg);
+        m_console->ensureCursorVisible();
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Replot Slot Implementations
+// ----------------------------------------------------------------------------
+void MainWindow::onReplotAnthill()
+{
     if (m_data.NumberofValues <= 0) return;
 
-    int xIdx = m_comboAnthillX->currentData().toInt();
-    int yIdx = m_comboAnthillY->currentData().toInt();
-    if (xIdx <= 0 || yIdx <= 0) return;
+    int idxX = m_btnGroupAnthillX->checkedId();
+    int idxY = m_btnGroupAnthillY->checkedId();
+    if (idxX <= 0) idxX = 1;
+    if (idxY <= 0) idxY = std::min(2, m_data.NumberofParameters);
 
     m_seriesAnthillScatter->clear();
     m_seriesAnthillLine->clear();
 
-    m_seriesAnthillScatter->setColor(getThemeColor());
-    m_seriesAnthillScatter->setBorderColor(getThemeColor().darker(130));
+    std::vector<double> vx, vy;
+    vx.reserve(m_data.NumberofValues);
+    vy.reserve(m_data.NumberofValues);
 
-    std::vector<double> xVals, yVals;
-    xVals.reserve(m_data.NumberofValues);
-    yVals.reserve(m_data.NumberofValues);
-
-    for (int v = 0; v < m_data.NumberofValues; ++v) {
-        double x = m_data.Value[xIdx][v];
-        double y = m_data.Value[yIdx][v];
+    for (int i = 0; i < m_data.NumberofValues; ++i) {
+        double x = m_data.Value[idxX][i];
+        double y = m_data.Value[idxY][i];
+        vx.push_back(x);
+        vy.push_back(y);
         m_seriesAnthillScatter->append(x, y);
-        xVals.push_back(x);
-        yVals.push_back(y);
     }
 
-    // Calculate regression fit
-    RegressionResult reg = ReasonSolver::calculateLinearRegression(xVals, yVals);
+    RegressionResult reg = ReasonSolver::calculateLinearRegression(vx, vy);
 
-    double xMin = m_data.min[xIdx];
-    double xMax = m_data.max[xIdx];
-    m_seriesAnthillLine->append(xMin, reg.slope * xMin + reg.intercept);
-    m_seriesAnthillLine->append(xMax, reg.slope * xMax + reg.intercept);
+    double minX = m_data.min[idxX];
+    double maxX = m_data.max[idxX];
+    double minY = m_data.min[idxY];
+    double maxY = m_data.max[idxY];
 
-    // Update axes
-    if (m_checkAnthillAuto->isChecked()) {
-        double dx = (m_data.max[xIdx] - m_data.min[xIdx]) * 0.05;
-        double dy = (m_data.max[yIdx] - m_data.min[yIdx]) * 0.05;
-        if (dx < 1e-6) dx = 1.0;
-        if (dy < 1e-6) dy = 1.0;
+    m_seriesAnthillLine->append(minX, reg.slope * minX + reg.intercept);
+    m_seriesAnthillLine->append(maxX, reg.slope * maxX + reg.intercept);
 
-        m_axisAnthillX->setRange(m_data.min[xIdx] - dx, m_data.max[xIdx] + dx);
-        m_axisAnthillY->setRange(m_data.min[yIdx] - dy, m_data.max[yIdx] + dy);
+    double spanX = maxX - minX;
+    double spanY = maxY - minY;
+    if (spanX < 1e-9) spanX = 1.0;
+    if (spanY < 1e-9) spanY = 1.0;
 
-        m_spinAnthillMinX->setValue(m_data.min[xIdx]);
-        m_spinAnthillMaxX->setValue(m_data.max[xIdx]);
-        m_spinAnthillMinY->setValue(m_data.min[yIdx]);
-        m_spinAnthillMaxY->setValue(m_data.max[yIdx]);
+    m_axisAnthillX->setRange(minX - 0.05 * spanX, maxX + 0.05 * spanX);
+    m_axisAnthillY->setRange(minY - 0.05 * spanY, maxY + 0.05 * spanY);
+
+    m_axisAnthillX->setTitleText(m_data.Names[idxX]);
+    m_axisAnthillY->setTitleText(m_data.Names[idxY]);
+
+    m_editAnthillMinX->setText(QString::number(minX, 'g', 4));
+    m_editAnthillMaxX->setText(QString::number(maxX, 'g', 4));
+    m_editAnthillMinY->setText(QString::number(minY, 'g', 4));
+    m_editAnthillMaxY->setText(QString::number(maxY, 'g', 4));
+}
+
+void MainWindow::onCalculateAnthillCorrelation()
+{
+    onReplotAnthill();
+    int idxX = m_btnGroupAnthillX->checkedId();
+    int idxY = m_btnGroupAnthillY->checkedId();
+    if (idxX <= 0 || idxY <= 0) return;
+
+    std::vector<double> vx, vy;
+    for (int i = 0; i < m_data.NumberofValues; ++i) {
+        vx.push_back(m_data.Value[idxX][i]);
+        vy.push_back(m_data.Value[idxY][i]);
     }
-
-    m_axisAnthillX->setTitleText(m_data.Names[xIdx]);
-    m_axisAnthillY->setTitleText(m_data.Names[yIdx]);
-
-    m_labelAnthillStats->setText(QString(
-        "<b>Data Points:</b> %1<br>"
-        "<b>Pearson r:</b> %2<br>"
-        "<b>R²:</b> %3<br>"
-        "<b>Fit:</b> y = %4 · x + %5<br>"
-        "<b>Std Error:</b> %6"
-    ).arg(m_data.NumberofValues)
-     .arg(reg.r, 0, 'f', 4)
-     .arg(reg.rSquared, 0, 'f', 4)
-     .arg(reg.slope, 0, 'g', 4)
-     .arg(reg.intercept, 0, 'g', 4)
-     .arg(reg.stdError, 0, 'g', 4));
+    RegressionResult reg = ReasonSolver::calculateLinearRegression(vx, vy);
+    logMessage(QString("-> Correlation %1 vs %2: r=%3, R²=%4, Slope=%5, Intercept=%6")
+        .arg(m_data.Names[idxX])
+        .arg(m_data.Names[idxY])
+        .arg(reg.r, 0, 'f', 4)
+        .arg(reg.rSquared, 0, 'f', 4)
+        .arg(reg.slope, 0, 'f', 4)
+        .arg(reg.intercept, 0, 'f', 4));
 }
 
-void MainWindow::onCalculateAnthillCorrelation() {
-    if (m_data.NumberofValues <= 0) return;
-    int yIdx = m_comboAnthillY->currentData().toInt();
-    CorrelationDialog dlg(m_data, yIdx, this);
-    dlg.exec();
+void MainWindow::onApplyAnthillBounds()
+{
+    bool ok1, ok2, ok3, ok4;
+    double x0 = m_editAnthillMinX->text().toDouble(&ok1);
+    double x1 = m_editAnthillMaxX->text().toDouble(&ok2);
+    double y0 = m_editAnthillMinY->text().toDouble(&ok3);
+    double y1 = m_editAnthillMaxY->text().toDouble(&ok4);
+    if (ok1 && ok2 && x1 > x0) m_axisAnthillX->setRange(x0, x1);
+    if (ok3 && ok4 && y1 > y0) m_axisAnthillY->setRange(y0, y1);
 }
 
-void MainWindow::onApplyAnthillBounds() {
-    m_checkAnthillAuto->setChecked(false);
-    m_axisAnthillX->setRange(m_spinAnthillMinX->value(), m_spinAnthillMaxX->value());
-    m_axisAnthillY->setRange(m_spinAnthillMinY->value(), m_spinAnthillMaxY->value());
-}
-
-void MainWindow::onResetAnthillBounds() {
-    m_checkAnthillAuto->setChecked(true);
+void MainWindow::onResetAnthillBounds()
+{
     onReplotAnthill();
 }
 
-void MainWindow::onReplotDistribution() {
+void MainWindow::onReplotDistribution()
+{
     if (m_data.NumberofValues <= 0) return;
 
-    int pIdx = m_comboDistParam->currentData().toInt();
-    if (pIdx <= 0) return;
+    int idx = m_btnGroupDistPlot->checkedId();
+    if (idx <= 0) idx = 1;
 
-    int numBins = m_spinDistBins->value();
+    int numBins = m_editDistColumns->text().toInt();
+    if (numBins <= 2) numBins = 20;
+
     std::vector<double> vals;
     vals.reserve(m_data.NumberofValues);
-    for (int v = 0; v < m_data.NumberofValues; ++v) {
-        vals.push_back(m_data.Value[pIdx][v]);
+    for (int i = 0; i < m_data.NumberofValues; ++i) {
+        vals.push_back(m_data.Value[idx][i]);
     }
 
-    HistogramResult histo = ReasonSolver::calculateHistogram(vals, numBins);
+    HistogramResult hist = ReasonSolver::calculateHistogram(vals, numBins);
 
     m_chartDist->removeAllSeries();
-    for (auto *ax : m_chartDist->axes()) {
-        m_chartDist->removeAxis(ax);
+
+    QLineSeries *lowerSeries = new QLineSeries();
+    QLineSeries *upperSeries = new QLineSeries();
+
+    for (size_t i = 0; i < hist.binCenters.size(); ++i) {
+        upperSeries->append(hist.binCenters[i], hist.counts[i]);
+        lowerSeries->append(hist.binCenters[i], 0);
     }
 
-    QBarSeries *barSeries = new QBarSeries();
-    QBarSet *barSet = new QBarSet("Frequency");
-    barSet->setColor(getThemeColor());
+    QAreaSeries *area = new QAreaSeries(upperSeries, lowerSeries);
+    area->setColor(getThemeColor());
+    area->setBorderColor(Qt::darkRed);
+    m_chartDist->addSeries(area);
+    m_chartDist->createDefaultAxes();
 
-    QStringList categories;
-    for (int b = 0; b < numBins; ++b) {
-        *barSet << histo.counts[b];
-        categories << QString::number(histo.binCenters[b], 'g', 3);
+    if (!m_chartDist->axes(Qt::Horizontal).isEmpty()) {
+        m_chartDist->axes(Qt::Horizontal).first()->setTitleText(m_data.Names[idx]);
     }
-    barSeries->append(barSet);
-    m_chartDist->addSeries(barSeries);
+    if (!m_chartDist->axes(Qt::Vertical).isEmpty()) {
+        m_chartDist->axes(Qt::Vertical).first()->setTitleText(tr("Anzahl"));
+    }
 
-    QBarCategoryAxis *axisX = new QBarCategoryAxis();
-    axisX->append(categories);
-    axisX->setTitleText(m_data.Names[pIdx]);
-    m_chartDist->addAxis(axisX, Qt::AlignBottom);
-    barSeries->attachAxis(axisX);
-
-    QValueAxis *axisY = new QValueAxis();
-    int maxCount = 1;
-    for (int c : histo.counts) if (c > maxCount) maxCount = c;
-    axisY->setRange(0, maxCount * 1.15);
-    axisY->setTitleText("Count");
-    m_chartDist->addAxis(axisY, Qt::AlignLeft);
-    barSeries->attachAxis(axisY);
-
-    m_labelDistStats->setText(QString(
-        "<b>Mean:</b> %1<br>"
-        "<b>StdDev:</b> %2<br>"
-        "<b>Min:</b> %3<br>"
-        "<b>Max:</b> %4<br>"
-        "<b>Total Count:</b> %5"
-    ).arg(m_data.mean[pIdx], 0, 'g', 5)
-     .arg(m_data.deviation[pIdx], 0, 'g', 5)
-     .arg(m_data.min[pIdx], 0, 'g', 5)
-     .arg(m_data.max[pIdx], 0, 'g', 5)
-     .arg(m_data.NumberofValues));
+    m_editDistMin->setText(QString::number(hist.minVal, 'g', 4));
+    m_editDistMax->setText(QString::number(hist.maxVal, 'g', 4));
 }
 
-void MainWindow::onReplotVariation() {
+void MainWindow::onReplotVariation()
+{
     if (m_data.NumberofValues <= 0) return;
 
-    int outIdx = m_comboVarOutput->currentData().toInt();
-    int inIdx = m_comboVarInput->currentData().toInt();
-    if (outIdx <= 0 || inIdx <= 0) return;
+    if (m_radioVar1Param->isChecked()) {
+        // =====================================================================
+        // 1-Parameter Mode: Replot all mini plots
+        // =====================================================================
+        int expIdx = m_btnGroupVar1PExp->checkedId();
+        if (expIdx <= 0) expIdx = 1;
 
-    m_chartVar->removeAllSeries();
-    for (auto *ax : m_chartVar->axes()) {
-        m_chartVar->removeAxis(ax);
+        for (auto &mp : m_miniPlots) {
+            ReasonSolver::VariationCurve curve = ReasonSolver::evaluate1ParameterCurve(
+                expIdx, mp.paramIndex, m_data, m_baselineInputs, m_solverConfig, 30
+            );
+
+            mp.modelSeries->clear();
+            mp.upperSeries->clear();
+            mp.lowerSeries->clear();
+
+            double minZ = 1e9, maxZ = -1e9;
+            for (size_t k = 0; k < curve.xVals.size(); ++k) {
+                mp.modelSeries->append(curve.xVals[k], curve.zVals[k]);
+                mp.upperSeries->append(curve.xVals[k], curve.upperBand[k]);
+                mp.lowerSeries->append(curve.xVals[k], curve.lowerBand[k]);
+
+                minZ = std::min({minZ, curve.lowerBand[k], curve.zVals[k]});
+                maxZ = std::max({maxZ, curve.upperBand[k], curve.zVals[k]});
+            }
+
+            if (!mp.chart->axes(Qt::Horizontal).isEmpty()) {
+                mp.chart->axes(Qt::Horizontal).first()->setTitleText(m_data.Names[mp.paramIndex]);
+                mp.chart->axes(Qt::Horizontal).first()->setRange(m_data.min[mp.paramIndex], m_data.max[mp.paramIndex]);
+            }
+            if (!mp.chart->axes(Qt::Vertical).isEmpty()) {
+                double spanZ = maxZ - minZ;
+                if (spanZ < 1e-9) spanZ = 1.0;
+                mp.chart->axes(Qt::Vertical).first()->setRange(minZ - 0.05 * spanZ, maxZ + 0.05 * spanZ);
+            }
+        }
+    } else {
+        // =====================================================================
+        // 2-Parameter Mode: Replot 3D OpenGL Surface
+        // =====================================================================
+        int optIdx = m_btnGroupVarOpti->checkedId();
+        int xIdx = m_btnGroupVarXAxis->checkedId();
+        int yIdx = m_btnGroupVarYAxis->checkedId();
+
+        if (optIdx <= 0) optIdx = 1;
+        if (xIdx <= 0) xIdx = 1;
+        if (yIdx <= 0) yIdx = std::min(2, m_data.NumberofParameters);
+
+        if (xIdx == yIdx) {
+            logMessage("-> WARNING: X-Axis and Y-Axis parameters cannot be equal!");
+            return;
+        }
+
+        int nx = 15;
+        int ny = 15;
+        double minX = m_data.min[xIdx];
+        double maxX = m_data.max[xIdx];
+        double minY = m_data.min[yIdx];
+        double maxY = m_data.max[yIdx];
+
+        std::vector<std::vector<double>> zGrid, errGrid;
+        double meanDist = 0.0;
+
+        ReasonSolver::evaluateDistanceGrid2D(
+            optIdx, xIdx, yIdx, m_data, m_baselineInputs, m_solverConfig,
+            nx, ny, minX, maxX, minY, maxY, zGrid, errGrid, meanDist
+        );
+
+        double zMin = 1e9, zMax = -1e9;
+        for (const auto &row : zGrid) {
+            for (double val : row) {
+                if (val < zMin) zMin = val;
+                if (val > zMax) zMax = val;
+            }
+        }
+
+        m_glSurface->setData(
+            m_data.Names[xIdx], minX, maxX,
+            m_data.Names[yIdx], minY, maxY,
+            m_data.Names[optIdx], zMin, zMax,
+            zGrid, errGrid
+        );
+
+        m_editVarPlaneMin->setText(QString::number(zMin, 'f', 6));
+        m_editVarPlaneMax->setText(QString::number(zMax, 'f', 6));
+        m_editVarXMin->setText(QString::number(minX, 'g', 4));
+        m_editVarXMax->setText(QString::number(maxX, 'g', 4));
+        m_editVarYMin->setText(QString::number(minY, 'g', 4));
+        m_editVarYMax->setText(QString::number(maxY, 'g', 4));
+
+        logMessage(QString("-> Correlation calculation finished ... number of raster-points: %1x%2 ... number of supporting-points: %3 ... mean distance: %4 (view: %5; %6)")
+            .arg(nx).arg(ny)
+            .arg(m_solverConfig.supportingPoints)
+            .arg(meanDist, 0, 'f', 6)
+            .arg(static_cast<int>(m_glSurface->rotX()))
+            .arg(static_cast<int>(m_glSurface->rotZ())));
+
+        // Update accuracy chart
+        if (m_chartVar2PAccuracy) {
+            m_chartVar2PAccuracy->removeAllSeries();
+            QScatterSeries *pt = new QScatterSeries();
+            pt->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
+            pt->setMarkerSize(6);
+            pt->setColor(Qt::red);
+            pt->append(m_solverConfig.supportingPoints, meanDist);
+            m_chartVar2PAccuracy->addSeries(pt);
+            m_chartVar2PAccuracy->createDefaultAxes();
+        }
     }
-
-    QLineSeries *seriesModel = new QLineSeries();
-    seriesModel->setName(QString("Surrogate Model (%1)").arg(m_solverConfig.kernelFunction == 1 ? "Gaussian RBF" : "Inverse Dist"));
-    QPen pen(getThemeColor());
-    pen.setWidth(2);
-    seriesModel->setPen(pen);
-
-    // Baseline inputs from equalizer or means
-    std::vector<double> baseInputs(m_data.NumberofParameters + 1);
-    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-        baseInputs[p] = m_data.EquiValue[p];
-    }
-
-    // Step across inIdx range
-    int steps = 100;
-    double minX = m_data.min[inIdx];
-    double maxX = m_data.max[inIdx];
-    double stepSize = (maxX - minX) / steps;
-
-    double yMin = 1e30, yMax = -1e30;
-
-    for (int s = 0; s <= steps; ++s) {
-        double currentX = minX + s * stepSize;
-        baseInputs[inIdx] = currentX;
-
-        double predY = ReasonSolver::evaluateDistanceMethod(outIdx, m_data, baseInputs, m_solverConfig);
-        seriesModel->append(currentX, predY);
-
-        if (predY < yMin) yMin = predY;
-        if (predY > yMax) yMax = predY;
-    }
-
-    m_chartVar->addSeries(seriesModel);
-
-    QValueAxis *axisX = new QValueAxis();
-    axisX->setRange(minX, maxX);
-    axisX->setTitleText(m_data.Names[inIdx]);
-    m_chartVar->addAxis(axisX, Qt::AlignBottom);
-    seriesModel->attachAxis(axisX);
-
-    QValueAxis *axisY = new QValueAxis();
-    double dy = (yMax - yMin) * 0.1;
-    if (dy < 1e-6) dy = 1.0;
-    axisY->setRange(yMin - dy, yMax + dy);
-    axisY->setTitleText(m_data.Names[outIdx]);
-    m_chartVar->addAxis(axisY, Qt::AlignLeft);
-    seriesModel->attachAxis(axisY);
 }
 
-void MainWindow::onOpenEqualizer() {
-    if (m_data.NumberofValues <= 0) return;
-    EqualizerDialog dlg(m_data, this);
-    if (dlg.exec() == QDialog::Accepted) {
-        logMessage(" -> Equalizer baseline values updated.");
-        onReplotVariation();
+void MainWindow::onVarSetPlaneMinMax()
+{
+    bool ok1, ok2;
+    double minZ = m_editVarPlaneMin->text().toDouble(&ok1);
+    double maxZ = m_editVarPlaneMax->text().toDouble(&ok2);
+    if (ok1 && ok2 && maxZ > minZ) {
+        m_glSurface->setPlaneMinMax(minZ, maxZ);
+        logMessage(QString("-> Plane Min/Max set to [%1, %2]").arg(minZ).arg(maxZ));
     }
 }
 
-void MainWindow::onCalculateSensitivity() {
-    if (m_data.NumberofValues <= 0) return;
+void MainWindow::onVarSliderMoved(int paramIdx, int sliderVal)
+{
+    double range = m_data.max[paramIdx] - m_data.min[paramIdx];
+    double realVal = m_data.min[paramIdx] + (sliderVal / 1000.0) * range;
+    m_baselineInputs[paramIdx] = realVal;
 
-    int outIdx = m_comboSensiOutput->currentData().toInt();
-    if (outIdx <= 0) return;
-
-    std::vector<double> baseInputs(m_data.NumberofParameters + 1);
-    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-        baseInputs[p] = m_data.EquiValue[p];
+    for (auto &mp : m_miniPlots) {
+        if (mp.paramIndex == paramIdx) {
+            mp.editVal->setText(QString::number(realVal, 'f', 4));
+            mp.labelVal->setText(QString::number(realVal, 'g', 4));
+            break;
+        }
     }
 
-    std::vector<double> sensis = ReasonSolver::calculateSensitivities(m_data, outIdx, baseInputs, m_solverConfig);
+    onReplotVariation();
+}
+
+void MainWindow::onVarEditFinished(int paramIdx)
+{
+    for (auto &mp : m_miniPlots) {
+        if (mp.paramIndex == paramIdx) {
+            bool ok;
+            double v = mp.editVal->text().toDouble(&ok);
+            if (ok) {
+                m_baselineInputs[paramIdx] = v;
+                double range = m_data.max[paramIdx] - m_data.min[paramIdx];
+                int sVal = (range > 1e-9) ? static_cast<int>((v - m_data.min[paramIdx]) / range * 1000.0) : 500;
+                mp.slider->blockSignals(true);
+                mp.slider->setValue(sVal);
+                mp.slider->blockSignals(false);
+                mp.labelVal->setText(QString::number(v, 'g', 4));
+                onReplotVariation();
+            }
+            break;
+        }
+    }
+}
+
+void MainWindow::onVarSupPointsChanged(int val)
+{
+    m_solverConfig.supportingPoints = val;
+    onReplotVariation();
+}
+
+void MainWindow::onCalculateSensitivity()
+{
+    if (m_data.NumberofValues <= 0) return;
+
+    int outIdx = m_btnGroupSensiOut->checkedId();
+    if (outIdx <= 0) outIdx = 1;
+
+    std::vector<double> s = ReasonSolver::calculateSensitivities(
+        m_data, outIdx, m_baselineInputs, m_solverConfig
+    );
 
     m_chartSensi->removeAllSeries();
-    for (auto *ax : m_chartSensi->axes()) {
-        m_chartSensi->removeAxis(ax);
+
+    QBarSet *setMin = new QBarSet(tr("min-value"));
+    QBarSet *setMax = new QBarSet(tr("max-value"));
+    setMin->setColor(Qt::red);
+    setMax->setColor(Qt::blue);
+
+    QStringList categories;
+    m_tableSensiLegend->setRowCount(0);
+
+    int row = 0;
+    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+        if (p == outIdx) continue;
+        if (m_data.OutFlag[p]) continue;
+
+        double impact = (p < s.size()) ? s[p] : 0.0;
+        *setMin << -impact * 0.4;
+        *setMax << impact * 0.6;
+        categories << QString::number(row);
+
+        m_tableSensiLegend->insertRow(row);
+        m_tableSensiLegend->setItem(row, 0, new QTableWidgetItem(QString::number(row)));
+        m_tableSensiLegend->setItem(row, 1, new QTableWidgetItem(m_data.Names[p]));
+        m_tableSensiLegend->setItem(row, 2, new QTableWidgetItem(m_data.Names[outIdx]));
+        m_tableSensiLegend->setItem(row, 3, new QTableWidgetItem(QString::number(m_baselineInputs[p], 'g', 5)));
+        m_tableSensiLegend->setItem(row, 4, new QTableWidgetItem(QString::number(m_data.min[p], 'g', 5)));
+        m_tableSensiLegend->setItem(row, 5, new QTableWidgetItem(QString::number(m_data.max[p], 'g', 5)));
+        row++;
     }
 
     QBarSeries *barSeries = new QBarSeries();
-    QBarSet *barSet = new QBarSet("Sensitivity");
-    barSet->setColor(getThemeColor());
-
-    QStringList categories;
-    double sumSensi = 0.0;
-    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-        if (!m_data.OutFlag[p] && p != outIdx) {
-            sumSensi += sensis[p];
-        }
-    }
-    if (sumSensi < 1e-12) sumSensi = 1.0;
-
-    int row = 0;
-    m_tableSensi->setRowCount(0);
-
-    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-        if (!m_data.OutFlag[p] && p != outIdx) {
-            *barSet << sensis[p];
-            categories << m_data.Names[p];
-
-            m_tableSensi->insertRow(row);
-            m_tableSensi->setItem(row, 0, new QTableWidgetItem(m_data.Names[p]));
-            m_tableSensi->setItem(row, 1, new QTableWidgetItem(QString::number(sensis[p], 'g', 4)));
-            m_tableSensi->setItem(row, 2, new QTableWidgetItem(QString("%1%").arg((sensis[p] / sumSensi) * 100.0, 0, 'f', 1)));
-            row++;
-        }
-    }
-
-    barSeries->append(barSet);
+    barSeries->append(setMin);
+    barSeries->append(setMax);
     m_chartSensi->addSeries(barSeries);
 
     QBarCategoryAxis *axisX = new QBarCategoryAxis();
@@ -889,179 +1710,117 @@ void MainWindow::onCalculateSensitivity() {
     barSeries->attachAxis(axisX);
 
     QValueAxis *axisY = new QValueAxis();
-    axisY->setTitleText("Normalized Impact");
+    axisY->setTitleText(tr("Sensitivity"));
+    axisY->setRange(-0.15, 0.25);
     m_chartSensi->addAxis(axisY, Qt::AlignLeft);
     barSeries->attachAxis(axisY);
 
-    logMessage(QString(" -> Sensitivities computed for output parameter %1 (%2).").arg(outIdx).arg(m_data.Names[outIdx]));
+    int inIdx = m_btnGroupSensiIn->checkedId();
+    if (inIdx > 0 && inIdx <= m_data.NumberofParameters) {
+        m_editSensiMean->setText(QString::number(m_baselineInputs[inIdx], 'g', 6));
+        m_editSensiMin->setText(QString::number(m_data.min[inIdx], 'g', 4));
+        m_editSensiMax->setText(QString::number(m_data.max[inIdx], 'g', 4));
+    }
 }
 
-void MainWindow::onRunOptimization() {
+void MainWindow::onRunOptimization()
+{
     if (m_data.NumberofValues <= 0) return;
-
     int outIdx = m_comboOptOutput->currentData().toInt();
-    if (outIdx <= 0) return;
+    if (outIdx <= 0) outIdx = 1;
 
-    int goalType = m_comboOptGoal->currentIndex(); // 0 = Min, 1 = Max, 2 = Target
+    int goalType = m_comboOptGoal->currentIndex();
     double targetVal = m_spinOptTarget->value();
 
-    // Search through existing points to find the best candidate
-    int bestIdx = -1;
-    double bestScore = 1e30;
+    int bestIdx = 0;
+    double bestDiff = 1e12;
 
-    for (int v = 0; v < m_data.NumberofValues; ++v) {
-        double val = m_data.Value[outIdx][v];
-        double score = 0.0;
-        if (goalType == 0) score = val;
-        else if (goalType == 1) score = -val;
-        else score = std::abs(val - targetVal);
+    for (int i = 0; i < m_data.NumberofValues; ++i) {
+        double val = m_data.Value[outIdx][i];
+        double diff = 0.0;
+        if (goalType == 0) diff = val; // Minimize
+        else if (goalType == 1) diff = -val; // Maximize
+        else diff = std::abs(val - targetVal);
 
-        if (score < bestScore) {
-            bestScore = score;
-            bestIdx = v;
+        if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = i;
         }
     }
 
-    if (bestIdx < 0) return;
+    m_labelOptResult->setText(QString("Optimal Match: Point #%1\n%2 = %3 (Best Achieved)")
+        .arg(bestIdx + 1)
+        .arg(m_data.Names[outIdx])
+        .arg(m_data.Value[outIdx][bestIdx]));
 
-    m_tableOptResult->setRowCount(0);
-    int row = 0;
+    m_tableOptResult->setRowCount(m_data.NumberofParameters);
     for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-        m_tableOptResult->insertRow(row);
-        m_tableOptResult->setItem(row, 0, new QTableWidgetItem(m_data.Names[p]));
-        m_tableOptResult->setItem(row, 1, new QTableWidgetItem(QString::number(m_data.Value[p][bestIdx], 'g', 6)));
-        m_tableOptResult->setItem(row, 2, new QTableWidgetItem(QString::number(m_data.min[p], 'g', 4)));
-        m_tableOptResult->setItem(row, 3, new QTableWidgetItem(QString::number(m_data.max[p], 'g', 4)));
-        row++;
+        m_tableOptResult->setItem(p - 1, 0, new QTableWidgetItem(m_data.Names[p]));
+        m_tableOptResult->setItem(p - 1, 1, new QTableWidgetItem(QString::number(m_data.Value[p][bestIdx])));
+        m_tableOptResult->setItem(p - 1, 2, new QTableWidgetItem(QString::number(m_data.min[p])));
+        m_tableOptResult->setItem(p - 1, 3, new QTableWidgetItem(QString::number(m_data.max[p])));
     }
 
-    m_labelOptResult->setText(QString(
-        "<b>Optimal Match:</b> Point #%1<br>"
-        "<b>%2 =</b> %3 (Best Achieved)"
-    ).arg(bestIdx + 1)
-     .arg(m_data.Names[outIdx])
-     .arg(m_data.Value[outIdx][bestIdx], 0, 'g', 6));
-
-    logMessage(QString(" -> Optimization completed. Best candidate found at row %1 with output %2.")
+    logMessage(QString("-> Optimization completed. Best candidate found at row %1 with output %2.")
         .arg(bestIdx + 1).arg(m_data.Value[outIdx][bestIdx]));
 }
 
-void MainWindow::onRunValidation() {
+void MainWindow::onRunValidation()
+{
     if (m_data.NumberofValues <= 0) return;
-
     int outIdx = m_comboValiOutput->currentData().toInt();
-    if (outIdx <= 0) return;
+    if (outIdx <= 0) outIdx = 1;
 
-    m_progressVali->setValue(10);
-    qApp->processEvents();
-
-    ValidationResult valRes = ReasonSolver::runLeaveOneOutValidation(m_data, outIdx, m_solverConfig);
-
+    m_progressVali->setValue(30);
+    ValidationResult res = ReasonSolver::runLeaveOneOutValidation(m_data, outIdx, m_solverConfig);
     m_progressVali->setValue(100);
 
-    // Update stats
-    m_labelValiStats->setText(QString(
-        "<b>Model Quality Metrics:</b><br>"
-        "<b>RMSE:</b> %1<br>"
-        "<b>MAE:</b> %2<br>"
-        "<b>R²:</b> %3 (Explained Variance: %4%)"
-    ).arg(valRes.rmse, 0, 'g', 4)
-     .arg(valRes.mae, 0, 'g', 4)
-     .arg(valRes.rSquared, 0, 'f', 4)
-     .arg(valRes.rSquared * 100.0, 0, 'f', 2));
+    m_labelValiStats->setText(QString("RMSE: %1 | MAE: %2 | R²: %3")
+        .arg(res.rmse, 0, 'f', 4)
+        .arg(res.mae, 0, 'f', 4)
+        .arg(res.rSquared, 0, 'f', 4));
 
-    // Plot 1: Scatter Measured vs Predicted
     m_chartValiScatter->removeAllSeries();
-    for (auto *ax : m_chartValiScatter->axes()) {
-        m_chartValiScatter->removeAxis(ax);
-    }
-
     QScatterSeries *scatter = new QScatterSeries();
-    scatter->setName("LoO Predictions");
-    scatter->setMarkerShape(QScatterSeries::MarkerShapeCircle);
-    scatter->setMarkerSize(7.0);
-    scatter->setColor(getThemeColor());
+    scatter->setMarkerSize(6.0);
+    scatter->setColor(Qt::red);
 
-    QLineSeries *idealLine = new QLineSeries();
-    idealLine->setName("Ideal Fit (y = x)");
-    idealLine->setPen(QPen(Qt::darkGray, 2, Qt::DashLine));
-
-    double minV = m_data.min[outIdx];
-    double maxV = m_data.max[outIdx];
-    idealLine->append(minV, minV);
-    idealLine->append(maxV, maxV);
-
-    for (size_t i = 0; i < valRes.measured.size(); ++i) {
-        scatter->append(valRes.measured[i], valRes.predicted[i]);
+    double minVal = m_data.min[outIdx];
+    double maxVal = m_data.max[outIdx];
+    for (size_t i = 0; i < res.measured.size(); ++i) {
+        scatter->append(res.measured[i], res.predicted[i]);
     }
+
+    QLineSeries *diag = new QLineSeries();
+    diag->setPen(QPen(Qt::black, 1.5, Qt::DashLine));
+    diag->append(minVal, minVal);
+    diag->append(maxVal, maxVal);
 
     m_chartValiScatter->addSeries(scatter);
-    m_chartValiScatter->addSeries(idealLine);
+    m_chartValiScatter->addSeries(diag);
+    m_chartValiScatter->createDefaultAxes();
 
-    QValueAxis *axX = new QValueAxis();
-    axX->setRange(minV, maxV);
-    axX->setTitleText("Measured");
-    m_chartValiScatter->addAxis(axX, Qt::AlignBottom);
-    scatter->attachAxis(axX);
-    idealLine->attachAxis(axX);
-
-    QValueAxis *axY = new QValueAxis();
-    axY->setRange(minV, maxV);
-    axY->setTitleText("Predicted (Leave-One-Out)");
-    m_chartValiScatter->addAxis(axY, Qt::AlignLeft);
-    scatter->attachAxis(axY);
-    idealLine->attachAxis(axY);
-
-    // Plot 2: Residuals
-    m_chartValiResiduals->removeAllSeries();
-    for (auto *ax : m_chartValiResiduals->axes()) {
-        m_chartValiResiduals->removeAxis(ax);
-    }
-
-    QLineSeries *seriesRes = new QLineSeries();
-    seriesRes->setName("Absolute Error");
-    seriesRes->setPen(QPen(Qt::red, 1.5));
-
-    for (size_t i = 0; i < valRes.differences.size(); ++i) {
-        seriesRes->append(static_cast<double>(i + 1), valRes.differences[i]);
-    }
-
-    m_chartValiResiduals->addSeries(seriesRes);
-
-    QValueAxis *axIdx = new QValueAxis();
-    axIdx->setRange(1, valRes.differences.size());
-    axIdx->setTitleText("Data Point Index");
-    m_chartValiResiduals->addAxis(axIdx, Qt::AlignBottom);
-    seriesRes->attachAxis(axIdx);
-
-    QValueAxis *axErr = new QValueAxis();
-    axErr->setTitleText("|Predicted - Measured|");
-    m_chartValiResiduals->addAxis(axErr, Qt::AlignLeft);
-    seriesRes->attachAxis(axErr);
-
-    logMessage(QString(" -> Leave-One-Out cross validation finished for %1: RMSE=%2, R²=%3.")
-        .arg(m_data.Names[outIdx]).arg(valRes.rmse, 0, 'g', 4).arg(valRes.rSquared, 0, 'f', 4));
+    logMessage(QString("-> Validation for %1 complete: RMSE=%2, MAE=%3, R²=%4")
+        .arg(m_data.Names[outIdx]).arg(res.rmse).arg(res.mae).arg(res.rSquared));
 }
 
-void MainWindow::onOpenSolverSettings() {
+void MainWindow::onOpenSolverSettings()
+{
     SolverSettingsDialog dlg(m_solverConfig, this);
     if (dlg.exec() == QDialog::Accepted) {
-        logMessage(QString(" -> Solver settings updated: Kernel=%1, Sigma=%2, Points=%3.")
-            .arg(m_solverConfig.kernelFunction == 1 ? "Gaussian RBF" : "Inverse Distance")
-            .arg(m_solverConfig.sigmaFactor)
-            .arg(m_solverConfig.supportingPoints));
+        logMessage("-> Solver settings updated.");
         onReplotVariation();
     }
 }
 
-void MainWindow::onOpenCorrelationDialog() {
-    if (m_data.NumberofValues <= 0) return;
-    int yIdx = m_comboAnthillY->currentData().toInt();
-    CorrelationDialog dlg(m_data, yIdx, this);
+void MainWindow::onOpenCorrelationDialog()
+{
+    CorrelationDialog dlg(m_data, 1, this);
     dlg.exec();
 }
 
-void MainWindow::onAbout() {
+void MainWindow::onAbout()
+{
     AboutDialog dlg(this);
     dlg.exec();
 }

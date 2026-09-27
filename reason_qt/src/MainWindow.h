@@ -9,14 +9,25 @@
 #include <QDoubleSpinBox>
 #include <QCheckBox>
 #include <QPushButton>
+#include <QRadioButton>
+#include <QButtonGroup>
 #include <QLabel>
+#include <QLineEdit>
 #include <QTableWidget>
 #include <QProgressBar>
 #include <QSlider>
+#include <QStackedWidget>
+#include <QScrollArea>
+#include <QActionGroup>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QGridLayout>
+#include <QGroupBox>
 #include <QtCharts/QChartView>
 #include <QtCharts/QChart>
 #include <QtCharts/QScatterSeries>
 #include <QtCharts/QLineSeries>
+#include <QtCharts/QAreaSeries>
 #include <QtCharts/QBarSeries>
 #include <QtCharts/QBarSet>
 #include <QtCharts/QBarCategoryAxis>
@@ -24,6 +35,7 @@
 
 #include "ReasonData.h"
 #include "ReasonSolver.h"
+#include "GLSurfaceWidget.h"
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -35,6 +47,7 @@ public:
 public slots:
     void openFile(const QString &filePath = QString());
     void saveFile();
+    void setCurrentTab(int index) { if (m_tabs && index >= 0 && index < m_tabs->count()) m_tabs->setCurrentIndex(index); }
 
 private slots:
     // Tab 1: Anthill Plot
@@ -48,7 +61,11 @@ private slots:
 
     // Tab 3: Parameter Variation
     void onReplotVariation();
-    void onOpenEqualizer();
+    void onVarModeToggled(bool checked);
+    void onVarSetPlaneMinMax();
+    void onVarSliderMoved(int paramIdx, int sliderVal);
+    void onVarEditFinished(int paramIdx);
+    void onVarSupPointsChanged(int val);
 
     // Tab 4: Sensitivity
     void onCalculateSensitivity();
@@ -60,10 +77,18 @@ private slots:
     void onRunValidation();
 
     // Menus & Dialogs
+    void onWhichFile();
+    void onGenerateGrid();
     void onOpenSolverSettings();
     void onOpenCorrelationDialog();
     void onAbout();
     void setColorTheme(const QString &theme);
+    void onColorMapSelected(const QString &mapName);
+    void onCopyPlotToClipboard();
+    void onCopy3DToFile();
+    void onToggleShowError(bool checked);
+    void onLeaveOneOutSinglePoint();
+    void onCheckSupportingPoints();
 
 private:
     void setupUi();
@@ -71,12 +96,12 @@ private:
     QWidget *createAnthillTab();
     QWidget *createDistributionTab();
     QWidget *createVariationTab();
-    QWidget *createSensitivityTab();
     QWidget *createOptimizationTab();
+    QWidget *createSensitivityTab();
     QWidget *createValidationTab();
     QWidget *createRateShapingTab();
 
-    void updateParameterCombos();
+    void populateAllParameterLists();
     void logMessage(const QString &msg);
     QColor getThemeColor() const;
 
@@ -85,20 +110,34 @@ private:
     SolverConfig m_solverConfig;
     QString m_currentFilePath;
     QString m_colorTheme = "Fire"; // Fire, Ice, Grass
+    QString m_activeColorMap = "Jet";
+    std::vector<double> m_baselineInputs; // 1-based, size N+1
 
     // UI Elements
     QTabWidget *m_tabs;
     QPlainTextEdit *m_console;
 
+    // Menus
+    QMenu *m_menuFiles;
+    QMenu *m_menuStatistics;
+    QMenu *m_menuSolver;
+    QMenu *m_menuResults2D;
+    QMenu *m_menuResults3D;
+    QMenu *m_menuHelp;
+    QAction *m_actShowError;
+    QActionGroup *m_groupColormaps;
+    QActionGroup *m_groupThemes;
+
     // Tab 1: Anthill Plot
-    QComboBox *m_comboAnthillX;
-    QComboBox *m_comboAnthillY;
-    QDoubleSpinBox *m_spinAnthillMinX;
-    QDoubleSpinBox *m_spinAnthillMaxX;
-    QDoubleSpinBox *m_spinAnthillMinY;
-    QDoubleSpinBox *m_spinAnthillMaxY;
-    QCheckBox *m_checkAnthillAuto;
-    QLabel *m_labelAnthillStats;
+    QButtonGroup *m_btnGroupAnthillX;
+    QButtonGroup *m_btnGroupAnthillY;
+    QVBoxLayout *m_layoutAnthillRadiosX;
+    QVBoxLayout *m_layoutAnthillRadiosY;
+    QLineEdit *m_editAnthillRaster;
+    QLineEdit *m_editAnthillMinX;
+    QLineEdit *m_editAnthillMaxX;
+    QLineEdit *m_editAnthillMinY;
+    QLineEdit *m_editAnthillMaxY;
     QChart *m_chartAnthill;
     QChartView *m_chartViewAnthill;
     QScatterSeries *m_seriesAnthillScatter;
@@ -107,35 +146,85 @@ private:
     QValueAxis *m_axisAnthillY;
 
     // Tab 2: Distribution
-    QComboBox *m_comboDistParam;
-    QSpinBox *m_spinDistBins;
-    QDoubleSpinBox *m_spinDistThreshold;
-    QLabel *m_labelDistStats;
+    QButtonGroup *m_btnGroupDistBoundary;
+    QButtonGroup *m_btnGroupDistPlot;
+    QVBoxLayout *m_layoutDistBoundaryRadios;
+    QVBoxLayout *m_layoutDistPlotRadios;
+    QLineEdit *m_editDistBoundary;
+    QLineEdit *m_editDistColumns;
+    QLineEdit *m_editDistMin;
+    QLineEdit *m_editDistMax;
     QChart *m_chartDist;
     QChartView *m_chartViewDist;
 
     // Tab 3: Parameter Variation
-    QComboBox *m_comboVarOutput;
-    QComboBox *m_comboVarInput;
-    QWidget *m_containerVarSliders;
-    QChart *m_chartVar;
-    QChartView *m_chartViewVar;
-    struct VarSliderControl {
-        int paramIdx;
-        QSlider *slider;
-        QDoubleSpinBox *spin;
+    QPushButton *m_btnVarReplot;
+    QPushButton *m_btnVarCopy;
+    QPushButton *m_btnVarClearAll;
+    QRadioButton *m_radioVar1Param;
+    QRadioButton *m_radioVar2Param;
+    QStackedWidget *m_stackVar;
+
+    // 1-Parameter Mode Widgets
+    QButtonGroup *m_btnGroupVar1PExp;
+    QVBoxLayout *m_layoutVar1PExpRadios;
+    QScrollArea *m_scrollVar1P;
+    QWidget *m_containerVar1PPlots;
+    QHBoxLayout *m_layoutVar1PPlots;
+    QChart *m_chartVar1PAccuracy;
+    QChartView *m_chartViewVar1PAccuracy;
+
+    struct Var1PMiniPlot {
+        int paramIndex = 0;
+        QChart *chart = nullptr;
+        QChartView *chartView = nullptr;
+        QLineSeries *modelSeries = nullptr;
+        QLineSeries *upperSeries = nullptr;
+        QLineSeries *lowerSeries = nullptr;
+        QLineEdit *editVal = nullptr;
+        QSlider *slider = nullptr;
+        QLabel *labelVal = nullptr;
     };
-    std::vector<VarSliderControl> m_varControls;
+    std::vector<Var1PMiniPlot> m_miniPlots;
+
+    // 2-Parameter Mode Widgets
+    QButtonGroup *m_btnGroupVarOpti;
+    QButtonGroup *m_btnGroupVarXAxis;
+    QButtonGroup *m_btnGroupVarYAxis;
+    QVBoxLayout *m_layoutVarOptiRadios;
+    QVBoxLayout *m_layoutVarXAxisRadios;
+    QVBoxLayout *m_layoutVarYAxisRadios;
+    GLSurfaceWidget *m_glSurface;
+    QLineEdit *m_editVarPlaneMin;
+    QLineEdit *m_editVarPlaneMax;
+    QLineEdit *m_editVarYMin;
+    QLineEdit *m_editVarYMax;
+    QLineEdit *m_editVarXMin;
+    QLineEdit *m_editVarXMax;
+    QSlider *m_sliderVarSupPoints;
+    QLabel *m_labelVarSupPoints;
+    QChart *m_chartVar2PAccuracy;
+    QChartView *m_chartViewVar2PAccuracy;
 
     // Tab 4: Sensitivity
-    QComboBox *m_comboSensiOutput;
+    QButtonGroup *m_btnGroupSensiIn;
+    QButtonGroup *m_btnGroupSensiOut;
+    QVBoxLayout *m_layoutSensiInRadios;
+    QVBoxLayout *m_layoutSensiOutRadios;
     QChart *m_chartSensi;
     QChartView *m_chartViewSensi;
-    QTableWidget *m_tableSensi;
+    QTableWidget *m_tableSensiLegend;
+    QLineEdit *m_editSensiMean;
+    QLineEdit *m_editSensiMin;
+    QLineEdit *m_editSensiMax;
+    QLineEdit *m_editSensiYMin;
+    QLineEdit *m_editSensiYMax;
+    QChart *m_chartSensiAccuracy;
+    QChartView *m_chartViewSensiAccuracy;
 
     // Tab 5: Optimization
     QComboBox *m_comboOptOutput;
-    QComboBox *m_comboOptGoal; // Min, Max, Target
+    QComboBox *m_comboOptGoal;
     QDoubleSpinBox *m_spinOptTarget;
     QLabel *m_labelOptResult;
     QTableWidget *m_tableOptResult;

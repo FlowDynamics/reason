@@ -1,5 +1,7 @@
 #include <QApplication>
 #include <QIcon>
+#include <QTimer>
+#include <QPixmap>
 #include "MainWindow.h"
 
 int main(int argc, char *argv[]) {
@@ -20,10 +22,27 @@ int main(int argc, char *argv[]) {
     MainWindow window;
     window.show();
 
-    // If an argument was provided, try loading the data file
-    if (argc > 1) {
-        QString argPath = QString::fromLocal8Bit(argv[1]);
-        window.openFile(argPath);
+    QString screenshotPath;
+    int tabIndex = -1;
+
+    for (int i = 1; i < argc; ++i) {
+        QString arg = QString::fromLocal8Bit(argv[i]);
+        if (arg == "--screenshot" && i + 1 < argc) {
+            screenshotPath = QString::fromLocal8Bit(argv[++i]);
+        } else if (arg == "--tab" && i + 1 < argc) {
+            tabIndex = QString::fromLocal8Bit(argv[++i]).toInt();
+        } else if (!arg.startsWith("--")) {
+            window.openFile(arg);
+        }
+    }
+
+    if (!screenshotPath.isEmpty()) {
+        if (tabIndex >= 0) window.setCurrentTab(tabIndex);
+        QTimer::singleShot(1000, [&]() {
+            QPixmap pix = window.grab();
+            pix.save(screenshotPath);
+            app.quit();
+        });
     }
 
     return app.exec();

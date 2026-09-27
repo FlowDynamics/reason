@@ -55,7 +55,42 @@ public:
         const std::vector<double> &targetInputs, // target values indexed by parameter [1..N]
         const SolverConfig &config,
         double *outMeanDistance = nullptr,
-        int leaveOutRowIndex = -1
+        int leaveOutRowIndex = -1,
+        const std::vector<int> &forcedInputs = {}
+    );
+
+    // 2D Grid Evaluation for 3D Surface representation
+    static void evaluateDistanceGrid2D(
+        int outputParamIndex,
+        int xParamIndex,
+        int yParamIndex,
+        const TDimPara &para,
+        const std::vector<double> &baselineInputs,
+        const SolverConfig &config,
+        int gridNx,
+        int gridNy,
+        double minX, double maxX,
+        double minY, double maxY,
+        std::vector<std::vector<double>> &outZ,
+        std::vector<std::vector<double>> &outError,
+        double &meanDistTotal
+    );
+
+    // 1D Variation curve for an input parameter
+    struct VariationCurve {
+        std::vector<double> xVals;
+        std::vector<double> zVals;
+        std::vector<double> upperBand;
+        std::vector<double> lowerBand;
+    };
+
+    static VariationCurve evaluate1ParameterCurve(
+        int outputParamIndex,
+        int varyParamIndex,
+        const TDimPara &para,
+        const std::vector<double> &baselineInputs,
+        const SolverConfig &config,
+        int numPoints = 25
     );
 
     // 2D Linear Regression
