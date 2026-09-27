@@ -17,8 +17,10 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QPixmap>
-#include <QDateTime>
 #include <QFileInfo>
+#include <QDir>
+#include <QDesktopServices>
+#include <QUrl>
 #include <cmath>
 #include <algorithm>
 
@@ -238,8 +240,8 @@ void MainWindow::setupMenus()
 
     // 6. Help Menu
     m_menuHelp = menuBar()->addMenu(tr("&Help"));
-    QAction *actHelpContext = m_menuHelp->addAction(tr("Help Context"));
-    actHelpContext->setEnabled(false);
+    QAction *actHelpContext = m_menuHelp->addAction(tr("&Help Context (User Manual)..."), this, &MainWindow::onHelpContext);
+    actHelpContext->setShortcut(QKeySequence::HelpContents); // F1 shortcut
     m_menuHelp->addSeparator();
     m_menuHelp->addAction(tr("&About"), this, &MainWindow::onAbout);
 }
@@ -2230,6 +2232,36 @@ void MainWindow::onOpenCorrelationDialog()
 {
     CorrelationDialog dlg(m_data, 1, this);
     dlg.exec();
+}
+
+void MainWindow::onHelpContext()
+{
+    QStringList candidates = {
+        QApplication::applicationDirPath() + "/Reason_Benutzerhandbuch.pdf",
+        QApplication::applicationDirPath() + "/../../Reason_Benutzerhandbuch.pdf",
+        QDir::currentPath() + "/Reason_Benutzerhandbuch.pdf",
+        QDir::currentPath() + "/../../Reason_Benutzerhandbuch.pdf",
+        "Reason_Benutzerhandbuch.pdf"
+    };
+
+    QString foundPath;
+    for (const QString &c : candidates) {
+        if (QFileInfo::exists(c)) {
+            foundPath = QFileInfo(c).absoluteFilePath();
+            break;
+        }
+    }
+
+    if (!foundPath.isEmpty()) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(foundPath));
+        logMessage(QString("-> Opened User Manual: %1").arg(foundPath));
+    } else {
+        QMessageBox::warning(
+            this, tr("Help Context"),
+            tr("Could not find Reason_Benutzerhandbuch.pdf.\n"
+               "Please ensure the file is present in the repository root or build folder.")
+        );
+    }
 }
 
 void MainWindow::onAbout()

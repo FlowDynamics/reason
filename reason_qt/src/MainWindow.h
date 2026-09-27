@@ -86,6 +86,7 @@ private slots:
     void onGenerateGrid();
     void onOpenSolverSettings();
     void onOpenCorrelationDialog();
+    void onHelpContext();
     void onAbout();
     void setColorTheme(const QString &theme);
     void onColorMapSelected(const QString &mapName);
