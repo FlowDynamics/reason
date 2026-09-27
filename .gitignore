@@ -56,3 +56,24 @@ ehthumbs.db
 $RECYCLE.BIN/
 ~$*.xlsx
 ~$*.docx
+
+# ====================================================================
+# Qt & Qt Creator
+# ====================================================================
+*.pro.user
+*.pro.user.*
+*creator.user*
+*.qmlproject.user
+*.qmlproject.user.*
+CMakeLists.txt.user*
+.qtc_clangd/
+build*/
+*build-*
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+*.autosave
+.qmake.stash
+.qmake.cache
+
