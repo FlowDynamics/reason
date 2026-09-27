@@ -1,0 +1,39 @@
+:Base Duesle
+:Title Duesle
+1 Model Description
+2 General Description=IDH_GENERALDESCRIPTION
+1 Setup Input Data
+2 Nozzle Type=IDH_NOZZLETYPE
+2 Seat Data=IDH_SEATDATA
+2 SL Data=IDH_SLDATA
+2 Boundary Data=IDH_BOUNDARY
+2 Solver Options=IDH_SOLVEROPTIONS
+2 Output Options=IDH_OUTPUTOPTIONS
+2 Fuel=IDH_FUEL
+2 Moving Needle=IDH_MOVINGNEEDLE
+2 Dynamic Needle=IDH_DYNAMICNEEDLE
+2 Local Disturbance=IDH_DISTURBANCE
+2 Geometry Variations=IDH_GEOVARIATIONS
+2 Special Parameters=IDH_SPECIAL
+1 Calculation Tasks
+2 Static Needle (variation of needle lift)=IDH_TASK_STATICNEEDLE
+2 Sensitivity to Local Disturbances=IDH_TASK_DISTURBANCE
+2 Sensitivity to Geometry Variations=IDH_TASK_GEOVARIATIONS
+2 Moving Needle (fixed needle velocity)=IDH_TASK_MOVFIXED
+2 Moving Needle (prescribed needle lift)=IDH_TASK_MOVLIFT
+2 Moving Needle (prescribed needle velocity)=IDH_TASK_MOVVELOCITY
+2 Dynamic Needle (prescribed needle force)=IDH_TASK_DYNFORCE
+1 Data Tables
+2 Geometry=IDH_TABLE_GEOMETRY
+2 Wear=IDH_TABLE_WEAR
+2 Needle Lift=IDH_TABLE_LIFT
+2 Needle Velocity=IDH_TABLE_VELOCITY
+2 Pressure=IDH_TABLE_PRESSURE
+2 Force=IDH_TABLE_FORCE
+1 Tools
+2 G-Mass calculator=IDH_GMASSCALC
+2 A-Mass calculator=IDH_AMASSCALC
+2 Compression Heating=IDH_COMPHEATING
+2 Import Body Contour=IDH_BODYCONTOUR
+1 Batch Version
+2 Use of batch version=IDH_BATCH

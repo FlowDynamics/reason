@@ -1,0 +1,165 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<!-- C++Builder XML Project -->
+<PROJECT>
+  <MACROS>
+    <VERSION value="BCB.06.00"/>
+    <PROJECT value="Reason.exe"/>
+    <OBJFILES value="Reason.obj mcp_Unit1.obj CorA_Unit1.obj linpack.obj blas.obj 
+      lut\winter.obj lut\blue.obj lut\bone.obj lut\cool.obj lut\gray.obj 
+      lut\green.obj lut\hot.obj lut\pink.obj lut\rainbow.obj lut\red.obj 
+      lut\spring.obj lut\summer.obj lut\autumn.obj lut\jet.obj lut\copper.obj 
+      InfoUnit.obj InputEqualizerUnit.obj CopyDlgUnit.obj LoODlgUnit.obj 
+      SolverSettingsUnit.obj DistributionUnit.obj ViewGeometryUnit.obj 
+      LoOAllDlgUnit.obj CheckNSupPUnit.obj ShowReferenceCurveUnit.obj"/>
+    <RESFILES value="Reason.res"/>
+    <DEFFILE value=""/>
+    <RESDEPEN value="$(RESFILES) mcp_Unit1.dfm CorA_Unit1.dfm InfoUnit.dfm 
+      InputEqualizerUnit.dfm CopyDlgUnit.dfm LoODlgUnit.dfm 
+      SolverSettingsUnit.dfm ViewGeometryUnit.dfm LoOAllDlgUnit.dfm 
+      CheckNSupPUnit.dfm ShowReferenceCurveUnit.dfm"/>
+    <LIBFILES value=""/>
+    <LIBRARIES value="bcb2kaxserver.lib OpenGLAP.lib tee.lib rtl.lib vcl.lib"/>
+    <SPARELIBS value="vcl.lib rtl.lib tee.lib OpenGLAP.lib bcb2kaxserver.lib"/>
+    <PACKAGES value="vcl.bpi rtl.bpi vclx.bpi bcbsmp.bpi dbrtl.bpi adortl.bpi vcldb.bpi 
+      qrpt.bpi bdertl.bpi dsnap.bpi cds.bpi bdecds.bpi teeui.bpi teedb.bpi 
+      tee.bpi vcldbx.bpi teeqr.bpi ibxpress.bpi visualclx.bpi visualdbclx.bpi 
+      vclie.bpi xmlrtl.bpi inet.bpi inetdbbde.bpi inetdbxpress.bpi inetdb.bpi 
+      nmfast.bpi bcbie.bpi soaprtl.bpi dclocx.bpi dbexpress.bpi dbxcds.bpi 
+      indy.bpi bcb2kaxserver.bpi OpenGLAP.bpi"/>
+    <PATHCPP value=".;lut;lut;lut;lut;lut;lut;lut;lut;lut;lut;lut;lut;lut;lut;lut"/>
+    <PATHPAS value=".;"/>
+    <PATHRC value=".;"/>
+    <PATHASM value=".;"/>
+    <DEBUGLIBPATH value="$(BCB)\lib\debug"/>
+    <RELEASELIBPATH value="$(BCB)\lib\release"/>
+    <LINKER value="ilink32"/>
+    <USERDEFINES value="_DEBUG"/>
+    <SYSDEFINES value="NO_STRICT"/>
+    <MAINSOURCE value="Reason.cpp"/>
+    <INCLUDEPATH value="c:\programme\borland\opengl_ap;lut;..\..\openglap;$(BCB)\include;$(BCB)\include\vcl"/>
+    <LIBPATH value="lut;c:\programme\borland\opengl_ap;e:\pro\c_pro\openglap;$(BCB)\lib\obj;$(BCB)\lib"/>
+    <WARNINGS value="-w-par"/>
+    <OTHERFILES value=""/>
+  </MACROS>
+  <OPTIONS>
+    <CFLAG1 value="-Od -H=$(BCB)\lib\vcl60.csm -Hc -Vx -Ve -X- -r- -a8 -6 -b- -k -y -v -vi- 
+      -c -tW -tWM"/>
+    <PFLAGS value="-$Y+ -$W -$O- -$A8 -v -JPHNE -M"/>
+    <RFLAGS value=""/>
+    <AFLAGS value="/mx /w2 /zi"/>
+    <LFLAGS value="-D&quot;&quot; -aa -Tpe -x -Gn -v"/>
+    <OTHERFILES value=""/>
+  </OPTIONS>
+  <LINKER>
+    <ALLOBJ value="c0w32.obj sysinit.obj $(OBJFILES)"/>
+    <ALLRES value="$(RESFILES)"/>
+    <ALLLIB value="$(LIBFILES) $(LIBRARIES) import32.lib cp32mt.lib"/>
+    <OTHERFILES value=""/>
+  </LINKER>
+  <FILELIST>
+      <FILE FILENAME="Reason.res" FORMNAME="" UNITNAME="Reason.res" CONTAINERID="ResTool" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="Reason.cpp" FORMNAME="" UNITNAME="Reason" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="mcp_Unit1.cpp" FORMNAME="ReasonsForm" UNITNAME="mcp_Unit1" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="CorA_Unit1.cpp" FORMNAME="CorrelationAnalysisDlg" UNITNAME="CorA_Unit1" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="linpack.cpp" FORMNAME="" UNITNAME="linpack" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="blas.cpp" FORMNAME="" UNITNAME="blas" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\winter.cpp" FORMNAME="" UNITNAME="winter" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\blue.cpp" FORMNAME="" UNITNAME="blue.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\bone.cpp" FORMNAME="" UNITNAME="bone.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\cool.cpp" FORMNAME="" UNITNAME="cool.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\gray.cpp" FORMNAME="" UNITNAME="gray.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\green.cpp" FORMNAME="" UNITNAME="green.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\hot.cpp" FORMNAME="" UNITNAME="hot.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\pink.cpp" FORMNAME="" UNITNAME="pink.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\rainbow.cpp" FORMNAME="" UNITNAME="rainbow.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\red.cpp" FORMNAME="" UNITNAME="red.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\spring.cpp" FORMNAME="" UNITNAME="spring.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\summer.cpp" FORMNAME="" UNITNAME="summer.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\autumn.cpp" FORMNAME="" UNITNAME="autumn.cpp" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\jet.cpp" FORMNAME="" UNITNAME="jet" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="lut\copper.cpp" FORMNAME="" UNITNAME="copper" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="InfoUnit.cpp" FORMNAME="AboutBox" UNITNAME="InfoUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="InputEqualizerUnit.cpp" FORMNAME="InputEquilizerDlg" UNITNAME="InputEqualizerUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="CopyDlgUnit.cpp" FORMNAME="ExCopyDlg" UNITNAME="CopyDlgUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="LoODlgUnit.cpp" FORMNAME="LoODlg" UNITNAME="LoODlgUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="SolverSettingsUnit.cpp" FORMNAME="SolverSettingsDlg" UNITNAME="SolverSettingsUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="DistributionUnit.cpp" FORMNAME="" UNITNAME="DistributionUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="ViewGeometryUnit.cpp" FORMNAME="ViewGeometryDlg" UNITNAME="ViewGeometryUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="LoOAllDlgUnit.cpp" FORMNAME="LoOAllDlg" UNITNAME="LoOAllDlgUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="CheckNSupPUnit.cpp" FORMNAME="CheckNSupPDlg" UNITNAME="CheckNSupPUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+      <FILE FILENAME="ShowReferenceCurveUnit.cpp" FORMNAME="ShowReferenceCurveDlg" UNITNAME="ShowReferenceCurveUnit" CONTAINERID="CCompiler" DESIGNCLASS="" LOCALCOMMAND=""/>
+  </FILELIST>
+  <BUILDTOOLS>
+  </BUILDTOOLS>
+
+  <IDEOPTIONS>
+[Version Info]
+IncludeVerInfo=1
+AutoIncBuild=0
+MajorVer=1
+MinorVer=6
+Release=0
+Build=4
+Debug=0
+PreRelease=0
+Special=0
+Private=0
+DLL=0
+Locale=1031
+CodePage=1252
+
+[Version Info Keys]
+CompanyName=Robert Bosch GmbH
+FileDescription=Werkzeug zur Visualisierung und Datenanalyse
+FileVersion=1.6.0.4
+InternalName=Reason
+LegalCopyright=Frank Rückert (DS-PC/EDN3)
+LegalTrademarks=
+OriginalFilename=
+ProductName=Reason
+ProductVersion=1.0.0.0
+Comments=
+
+[Excluded Packages]
+c:\program files\borland\cbuilder6\Bin\dclite60.bpl=Borland Integrierte Übersetzungsumgebung
+
+[HistoryLists\hlIncludePath]
+Count=3
+Item0=c:\programme\borland\opengl_ap;lut;..\..\openglap;$(BCB)\include;$(BCB)\include\vcl
+Item1=lut;..\..\openglap;$(BCB)\include;$(BCB)\include\vcl
+Item2=$(BCB)\include;$(BCB)\include\vcl
+
+[HistoryLists\hlLibraryPath]
+Count=2
+Item0=lut;c:\programme\borland\opengl_ap;e:\pro\c_pro\openglap;$(BCB)\lib\obj;$(BCB)\lib
+Item1=c:\programme\borland\opengl_ap;e:\pro\c_pro\openglap;$(BCB)\lib\obj;$(BCB)\lib
+
+[HistoryLists\hlDebugSourcePath]
+Count=1
+Item0=$(BCB)\source\vcl
+
+[HistoryLists\hlConditionals]
+Count=1
+Item0=_DEBUG
+
+[Debugging]
+DebugSourceDirs=$(BCB)\source\vcl
+
+[Parameters]
+RunParams=
+Launcher=
+UseLauncher=0
+DebugCWD=
+HostApplication=
+RemoteHost=
+RemotePath=
+RemoteLauncher=
+RemoteCWD=
+RemoteDebug=0
+
+[Compiler]
+ShowInfoMsgs=0
+LinkDebugVcl=0
+LinkCGLIB=0
+  </IDEOPTIONS>
+</PROJECT>

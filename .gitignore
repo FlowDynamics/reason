@@ -1,0 +1,58 @@
+# ====================================================================
+# Embarcadero C++ Builder / RAD Studio
+# ====================================================================
+
+# Build output directories
+**/Win32/
+**/Win64/
+**/Debug/
+**/Release/
+**/__history/
+**/__recovery/
+
+# Intermediate compiler and linker outputs
+*.obj
+*.o
+*.tds
+*.pch
+*.ilc
+*.ild
+*.ilf
+*.ils
+*.map
+*.dcu
+*.pdi
+*.#*
+
+# Backup files
+*.~*
+*.bak
+
+# CodeGuard, profiling and build statistics
+*.cgl
+*.stat
+
+# User-specific project settings
+*.local
+*.identcache
+*.tvsconfig
+*.dsk
+
+# Executables and libraries
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Windows Help index (generated at runtime)
+*.GID
+
+# ====================================================================
+# Windows OS & Office artifacts
+# ====================================================================
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+~$*.xlsx
+~$*.docx
