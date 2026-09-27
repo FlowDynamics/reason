@@ -72,7 +72,13 @@ set(PROJECT_SOURCES
     ${NUMERICS_SOURCES}
 )
 
+if (WIN32)
+    list(APPEND PROJECT_SOURCES src/reason.rc)
+endif()
+
+
 add_executable(reason ${PROJECT_SOURCES})
+
 
 target_include_directories(reason PRIVATE
     src
