@@ -904,44 +904,178 @@ QWidget *MainWindow::createSensitivityTab()
 QWidget *MainWindow::createOptimizationTab()
 {
     QWidget *tab = new QWidget(this);
-    QHBoxLayout *tabLayout = new QHBoxLayout(tab);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
+    tabLayout->setContentsMargins(6, 4, 6, 4);
+    tabLayout->setSpacing(4);
 
-    QGroupBox *grpSetup = new QGroupBox(tr("Optimization Target"), tab);
-    grpSetup->setFixedWidth(280);
-    QVBoxLayout *laySetup = new QVBoxLayout(grpSetup);
+    // Top Action Bar
+    QHBoxLayout *topBar = new QHBoxLayout();
+    m_btnOptReplot = new QPushButton(tr("Replot"), tab);
+    m_btnOptReplot->setFixedSize(65, 36);
+    connect(m_btnOptReplot, &QPushButton::clicked, this, &MainWindow::onReplotOptimization);
+    topBar->addWidget(m_btnOptReplot);
 
-    laySetup->addWidget(new QLabel(tr("Output Parameter:")));
-    m_comboOptOutput = new QComboBox(grpSetup);
-    laySetup->addWidget(m_comboOptOutput);
+    m_btnOptCopy = new QPushButton(tr("Copy"), tab);
+    m_btnOptCopy->setFixedSize(65, 36);
+    connect(m_btnOptCopy, &QPushButton::clicked, this, &MainWindow::onCopyPlotToClipboard);
+    topBar->addWidget(m_btnOptCopy);
 
-    laySetup->addWidget(new QLabel(tr("Objective:")));
-    m_comboOptGoal = new QComboBox(grpSetup);
-    m_comboOptGoal->addItems({tr("Minimize Output"), tr("Maximize Output"), tr("Target Value")});
-    laySetup->addWidget(m_comboOptGoal);
-
-    laySetup->addWidget(new QLabel(tr("Target Value:")));
-    m_spinOptTarget = new QDoubleSpinBox(grpSetup);
-    m_spinOptTarget->setRange(-1e9, 1e9);
-    laySetup->addWidget(m_spinOptTarget);
-
-    QPushButton *btnRun = new QPushButton(tr("Find Optimal Parameters"), grpSetup);
-    connect(btnRun, &QPushButton::clicked, this, &MainWindow::onRunOptimization);
-    laySetup->addWidget(btnRun);
-
-    m_labelOptResult = new QLabel(tr("Optimal Match: None"), grpSetup);
-    m_labelOptResult->setWordWrap(true);
-    laySetup->addWidget(m_labelOptResult);
-    laySetup->addStretch(1);
-
-    tabLayout->addWidget(grpSetup);
-
-    m_tableOptResult = new QTableWidget(tab);
-    m_tableOptResult->setColumnCount(4);
-    m_tableOptResult->setHorizontalHeaderLabels({
-        tr("Parameter"), tr("Optimal Value"), tr("Lower Bound"), tr("Upper Bound")
+    m_btnOptClearAll = new QPushButton(tr("Clear all"), tab);
+    m_btnOptClearAll->setFixedSize(65, 36);
+    connect(m_btnOptClearAll, &QPushButton::clicked, this, [this]() {
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            m_baselineInputs[p] = (m_data.EquiValue[p] != 0.0) ? m_data.EquiValue[p] : m_data.mean[p];
+        }
+        onReplotOptimization();
     });
-    m_tableOptResult->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    tabLayout->addWidget(m_tableOptResult, 1);
+    topBar->addWidget(m_btnOptClearAll);
+
+    topBar->addSpacing(25);
+
+    m_chkOptShowGrid = new QCheckBox(tr("Show Grid"), tab);
+    m_chkOptShowGrid->setChecked(true);
+    connect(m_chkOptShowGrid, &QCheckBox::toggled, this, &MainWindow::onOptToggleGrid);
+    topBar->addWidget(m_chkOptShowGrid);
+
+    m_chkOptPlotFocus = new QCheckBox(tr("Plot Supporting Points of Focus"), tab);
+    m_chkOptPlotFocus->setChecked(true);
+    connect(m_chkOptPlotFocus, &QCheckBox::toggled, this, &MainWindow::onReplotOptimization);
+    topBar->addWidget(m_chkOptPlotFocus);
+
+    m_btnOptScaleAxes = new QPushButton(tr("ScaleAxes"), tab);
+    m_btnOptScaleAxes->setFixedHeight(28);
+    connect(m_btnOptScaleAxes, &QPushButton::clicked, this, &MainWindow::onOptScaleAxes);
+    topBar->addWidget(m_btnOptScaleAxes);
+
+    topBar->addStretch(1);
+
+    QGroupBox *grpProgress = new QGroupBox(tr("Progress"), tab);
+    QHBoxLayout *layProg = new QHBoxLayout(grpProgress);
+    layProg->setContentsMargins(4, 2, 4, 2);
+    m_progressOpt = new QProgressBar(grpProgress);
+    m_progressOpt->setFixedSize(120, 16);
+    m_progressOpt->setRange(0, 100);
+    m_progressOpt->setValue(0);
+    layProg->addWidget(m_progressOpt);
+    topBar->addWidget(grpProgress);
+
+    tabLayout->addLayout(topBar);
+
+    // Center Layout: Left Panel + Center Client (Input-Parameters)
+    QHBoxLayout *centerLayout = new QHBoxLayout();
+
+    QWidget *leftPanel = new QWidget(tab);
+    leftPanel->setFixedWidth(160);
+    QVBoxLayout *layLeft = new QVBoxLayout(leftPanel);
+    layLeft->setContentsMargins(0, 0, 0, 0);
+    layLeft->setSpacing(4);
+
+    // 1. Experience-Result: Box
+    QGroupBox *grpResult = new QGroupBox(tr("Experience-Result:"), leftPanel);
+    QVBoxLayout *layResult = new QVBoxLayout(grpResult);
+    layResult->setContentsMargins(4, 4, 4, 4);
+
+    QFrame *frameResult = new QFrame(grpResult);
+    frameResult->setFrameShape(QFrame::StyledPanel);
+    frameResult->setStyleSheet("background-color: #ffffff; border: 1px solid #c0c0c0; border-radius: 4px;");
+    QVBoxLayout *layFrame = new QVBoxLayout(frameResult);
+    layFrame->setContentsMargins(4, 8, 4, 8);
+    layFrame->setSpacing(2);
+
+    m_labelExPName = new QLabel("Target =", frameResult);
+    m_labelExPName->setStyleSheet("color: #0000dd; font-weight: bold; font-size: 13pt;");
+    m_labelExPName->setAlignment(Qt::AlignCenter);
+    layFrame->addWidget(m_labelExPName);
+
+    m_labelExPValue = new QLabel("0.000000", frameResult);
+    m_labelExPValue->setStyleSheet("color: #0000dd; font-weight: bold; font-size: 16pt;");
+    m_labelExPValue->setAlignment(Qt::AlignCenter);
+    layFrame->addWidget(m_labelExPValue);
+
+    m_labelLoOName = new QLabel("LoO =", frameResult);
+    m_labelLoOName->setStyleSheet("color: #008800; font-weight: bold; font-size: 11pt;");
+    m_labelLoOName->setAlignment(Qt::AlignCenter);
+    m_labelLoOName->setVisible(false);
+    layFrame->addWidget(m_labelLoOName);
+
+    m_labelLoOValue = new QLabel("0.000000", frameResult);
+    m_labelLoOValue->setStyleSheet("color: #008800; font-weight: bold; font-size: 13pt;");
+    m_labelLoOValue->setAlignment(Qt::AlignCenter);
+    m_labelLoOValue->setVisible(false);
+    layFrame->addWidget(m_labelLoOValue);
+
+    layResult->addWidget(frameResult);
+    layLeft->addWidget(grpResult);
+
+    // 2. Experience-Parameter: Box
+    QGroupBox *grpExp = new QGroupBox(tr("Experience-Parameter:"), leftPanel);
+    QVBoxLayout *layExp = new QVBoxLayout(grpExp);
+    layExp->setContentsMargins(4, 4, 4, 4);
+    QScrollArea *scrollExp = new QScrollArea(grpExp);
+    scrollExp->setWidgetResizable(true);
+    QWidget *wRadios = new QWidget();
+    m_layoutOptRadios = new QVBoxLayout(wRadios);
+    m_layoutOptRadios->setContentsMargins(2, 2, 2, 2);
+    m_layoutOptRadios->setSpacing(2);
+    scrollExp->setWidget(wRadios);
+    layExp->addWidget(scrollExp);
+    m_btnGroupOptRadios = new QButtonGroup(this);
+    layLeft->addWidget(grpExp, 1);
+
+    // 3. Accuracy Box
+    QGroupBox *grpAcc = new QGroupBox(tr("Accuracy"), leftPanel);
+    grpAcc->setFixedHeight(110);
+    QHBoxLayout *layAcc = new QHBoxLayout(grpAcc);
+    layAcc->setContentsMargins(4, 4, 4, 4);
+
+    m_sliderOptAccuracy = new QSlider(Qt::Vertical, grpAcc);
+    m_sliderOptAccuracy->setRange(3, 50);
+    m_sliderOptAccuracy->setValue(m_solverConfig.supportingPoints > 0 ? m_solverConfig.supportingPoints : 3);
+    connect(m_sliderOptAccuracy, &QSlider::valueChanged, this, &MainWindow::onOptAccuracyChanged);
+    layAcc->addWidget(m_sliderOptAccuracy);
+
+    m_chartOptAccuracy = new QChart();
+    m_chartOptAccuracy->legend()->setVisible(false);
+    m_chartOptAccuracy->setMargins(QMargins(0, 0, 0, 0));
+    m_chartOptAccuracy->setBackgroundBrush(Qt::white);
+    QScatterSeries *accSeries = new QScatterSeries();
+    accSeries->append(3, 0.45);
+    accSeries->setMarkerSize(5);
+    accSeries->setColor(Qt::red);
+    m_chartOptAccuracy->addSeries(accSeries);
+    m_chartOptAccuracy->createDefaultAxes();
+    if (m_chartOptAccuracy->axes(Qt::Horizontal).count() > 0) {
+        m_chartOptAccuracy->axes(Qt::Horizontal).first()->setTitleText("number of sup.-points");
+        m_chartOptAccuracy->axes(Qt::Horizontal).first()->setTitleFont(QFont("Segoe UI", 7));
+    }
+    if (m_chartOptAccuracy->axes(Qt::Vertical).count() > 0) {
+        m_chartOptAccuracy->axes(Qt::Vertical).first()->setTitleText("mean dist.");
+        m_chartOptAccuracy->axes(Qt::Vertical).first()->setTitleFont(QFont("Segoe UI", 7));
+    }
+    m_chartViewOptAccuracy = new QChartView(m_chartOptAccuracy, grpAcc);
+    m_chartViewOptAccuracy->setRenderHint(QPainter::Antialiasing);
+    layAcc->addWidget(m_chartViewOptAccuracy);
+    layLeft->addWidget(grpAcc);
+
+    centerLayout->addWidget(leftPanel);
+
+    // Right / Client: Input-Parameters (Equalizer Multi-Card View)
+    QGroupBox *grpInputs = new QGroupBox(tr("Input-Parameters:"), tab);
+    QVBoxLayout *layInputs = new QVBoxLayout(grpInputs);
+    layInputs->setContentsMargins(4, 4, 4, 4);
+
+    m_scrollOptInputs = new QScrollArea(grpInputs);
+    m_scrollOptInputs->setWidgetResizable(true);
+    m_containerOptInputs = new QWidget();
+    m_layoutOptInputCards = new QHBoxLayout(m_containerOptInputs);
+    m_layoutOptInputCards->setContentsMargins(4, 4, 4, 4);
+    m_layoutOptInputCards->setSpacing(8);
+    m_scrollOptInputs->setWidget(m_containerOptInputs);
+    layInputs->addWidget(m_scrollOptInputs);
+
+    centerLayout->addWidget(grpInputs, 1);
+
+    tabLayout->addLayout(centerLayout, 1);
 
     return tab;
 }
@@ -1033,8 +1167,8 @@ void MainWindow::populateAllParameterLists()
     clearLayout(m_layoutVarYAxisRadios, m_btnGroupVarYAxis);
     clearLayout(m_layoutSensiInRadios, m_btnGroupSensiIn);
     clearLayout(m_layoutSensiOutRadios, m_btnGroupSensiOut);
+    clearLayout(m_layoutOptRadios, m_btnGroupOptRadios);
 
-    m_comboOptOutput->clear();
     m_comboValiOutput->clear();
 
     if (m_data.NumberofParameters <= 0) return;
@@ -1076,7 +1210,8 @@ void MainWindow::populateAllParameterLists()
         addRadio(m_layoutSensiInRadios, m_btnGroupSensiIn, p, name, (p == defaultX));
         addRadio(m_layoutSensiOutRadios, m_btnGroupSensiOut, p, name, (p == defaultY));
 
-        m_comboOptOutput->addItem(QString("%1: %2").arg(p).arg(name), p);
+        addRadio(m_layoutOptRadios, m_btnGroupOptRadios, p, name, (p == defaultOpti));
+
         m_comboValiOutput->addItem(QString("%1: %2").arg(p).arg(name), p);
     }
 
@@ -1091,6 +1226,7 @@ void MainWindow::populateAllParameterLists()
     connect(m_btnGroupVarYAxis, &QButtonGroup::idClicked, this, &MainWindow::onReplotVariation);
     connect(m_btnGroupSensiIn, &QButtonGroup::idClicked, this, &MainWindow::onCalculateSensitivity);
     connect(m_btnGroupSensiOut, &QButtonGroup::idClicked, this, &MainWindow::onCalculateSensitivity);
+    connect(m_btnGroupOptRadios, &QButtonGroup::idClicked, this, &MainWindow::onReplotOptimization);
 
     // Build 1-Parameter mini-plots
     // Clear old mini plots
@@ -1160,6 +1296,123 @@ void MainWindow::populateAllParameterLists()
         m_miniPlots.push_back(mp);
         m_layoutVar1PPlots->addWidget(card);
     }
+
+    // Build Optimisation (Experience / Equalizer) input cards
+    QLayoutItem *optChild;
+    while ((optChild = m_layoutOptInputCards->takeAt(0)) != nullptr) {
+        if (optChild->widget()) delete optChild->widget();
+        delete optChild;
+    }
+    m_optiCards.clear();
+
+    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+        if (m_data.OutFlag[p]) continue; // Only input parameters
+
+        OptiMiniCard mc;
+        mc.paramIndex = p;
+
+        QWidget *card = new QWidget();
+        card->setFixedWidth(175);
+        QVBoxLayout *cardLay = new QVBoxLayout(card);
+        cardLay->setContentsMargins(2, 2, 2, 2);
+        cardLay->setSpacing(2);
+
+        mc.chart = new QChart();
+        mc.chart->legend()->setVisible(false);
+        mc.chart->setMargins(QMargins(2, 2, 2, 2));
+
+        mc.upperSeries = new QLineSeries();
+        mc.upperSeries->setPen(QPen(Qt::red, 1.2, Qt::DashLine));
+
+        mc.lowerSeries = new QLineSeries();
+        mc.lowerSeries->setPen(QPen(Qt::red, 1.2, Qt::DashLine));
+
+        mc.modelSeries = new QLineSeries();
+        mc.modelSeries->setPen(QPen(Qt::darkGreen, 2));
+
+        mc.dataScatter = new QScatterSeries();
+        mc.dataScatter->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
+        mc.dataScatter->setMarkerSize(4.0);
+        mc.dataScatter->setColor(Qt::red);
+        mc.dataScatter->setBorderColor(Qt::darkRed);
+
+        mc.focusLineV = new QLineSeries();
+        mc.focusLineV->setPen(QPen(Qt::darkGreen, 1.2, Qt::DashLine));
+
+        mc.focusLineH = new QLineSeries();
+        mc.focusLineH->setPen(QPen(Qt::darkGreen, 1.5, Qt::SolidLine));
+
+        mc.focusPoint = new QScatterSeries();
+        mc.focusPoint->setMarkerShape(QScatterSeries::MarkerShapeCircle);
+        mc.focusPoint->setMarkerSize(8.0);
+        mc.focusPoint->setColor(Qt::green);
+        mc.focusPoint->setBorderColor(Qt::darkGreen);
+
+        mc.chart->addSeries(mc.upperSeries);
+        mc.chart->addSeries(mc.lowerSeries);
+        mc.chart->addSeries(mc.modelSeries);
+        mc.chart->addSeries(mc.dataScatter);
+        mc.chart->addSeries(mc.focusLineV);
+        mc.chart->addSeries(mc.focusLineH);
+        mc.chart->addSeries(mc.focusPoint);
+
+        mc.axisX = new QValueAxis();
+        mc.axisY = new QValueAxis();
+        mc.axisX->setTitleText(m_data.Names[p]);
+        mc.axisX->setTitleFont(QFont("Segoe UI", 8, QFont::Bold));
+        mc.axisX->setLabelsFont(QFont("Segoe UI", 7));
+        mc.axisY->setLabelsFont(QFont("Segoe UI", 7));
+        mc.chart->addAxis(mc.axisX, Qt::AlignBottom);
+        mc.chart->addAxis(mc.axisY, Qt::AlignLeft);
+
+        mc.upperSeries->attachAxis(mc.axisX);
+        mc.upperSeries->attachAxis(mc.axisY);
+        mc.lowerSeries->attachAxis(mc.axisX);
+        mc.lowerSeries->attachAxis(mc.axisY);
+        mc.modelSeries->attachAxis(mc.axisX);
+        mc.modelSeries->attachAxis(mc.axisY);
+        mc.dataScatter->attachAxis(mc.axisX);
+        mc.dataScatter->attachAxis(mc.axisY);
+        mc.focusLineV->attachAxis(mc.axisX);
+        mc.focusLineV->attachAxis(mc.axisY);
+        mc.focusLineH->attachAxis(mc.axisX);
+        mc.focusLineH->attachAxis(mc.axisY);
+        mc.focusPoint->attachAxis(mc.axisX);
+        mc.focusPoint->attachAxis(mc.axisY);
+
+        mc.chartView = new QChartView(mc.chart, card);
+        mc.chartView->setRenderHint(QPainter::Antialiasing);
+        mc.chartView->setFixedHeight(360);
+        cardLay->addWidget(mc.chartView);
+
+        mc.editVal = new QLineEdit(card);
+        mc.editVal->setAlignment(Qt::AlignCenter);
+        mc.editVal->setStyleSheet("color: #0000dd; font-weight: bold; font-size: 10pt;");
+        mc.editVal->setText(QString::number(m_baselineInputs[p], 'g', 6));
+        cardLay->addWidget(mc.editVal);
+
+        mc.slider = new QSlider(Qt::Horizontal, card);
+        mc.slider->setRange(0, 1000);
+        double range = m_data.max[p] - m_data.min[p];
+        int sVal = (range > 1e-9) ? static_cast<int>((m_baselineInputs[p] - m_data.min[p]) / range * 1000.0) : 500;
+        mc.slider->setValue(sVal);
+        cardLay->addWidget(mc.slider);
+
+        mc.labelMean = new QLabel(QString("Mean: %1").arg(QString::number(m_data.mean[p], 'g', 4)), card);
+        mc.labelMean->setAlignment(Qt::AlignCenter);
+        cardLay->addWidget(mc.labelMean);
+
+        connect(mc.slider, &QSlider::valueChanged, this, [this, p](int val) {
+            onOptSliderMoved(p, val);
+        });
+        connect(mc.editVal, &QLineEdit::editingFinished, this, [this, p]() {
+            onOptEditFinished(p);
+        });
+
+        m_layoutOptInputCards->addWidget(card);
+        m_optiCards.push_back(mc);
+    }
+    m_layoutOptInputCards->addStretch(1);
 }
 
 void MainWindow::openFile(const QString &filePath)
@@ -1197,6 +1450,7 @@ void MainWindow::openFile(const QString &filePath)
     onReplotAnthill();
     onReplotDistribution();
     onReplotVariation();
+    onReplotOptimization();
     onCalculateSensitivity();
 }
 
@@ -1723,46 +1977,205 @@ void MainWindow::onCalculateSensitivity()
     }
 }
 
-void MainWindow::onRunOptimization()
+void MainWindow::onReplotOptimization()
 {
-    if (m_data.NumberofValues <= 0) return;
-    int outIdx = m_comboOptOutput->currentData().toInt();
-    if (outIdx <= 0) outIdx = 1;
+    if (m_data.NumberofValues <= 0 || m_optiCards.empty()) return;
 
-    int goalType = m_comboOptGoal->currentIndex();
-    double targetVal = m_spinOptTarget->value();
-
-    int bestIdx = 0;
-    double bestDiff = 1e12;
-
-    for (int i = 0; i < m_data.NumberofValues; ++i) {
-        double val = m_data.Value[outIdx][i];
-        double diff = 0.0;
-        if (goalType == 0) diff = val; // Minimize
-        else if (goalType == 1) diff = -val; // Maximize
-        else diff = std::abs(val - targetVal);
-
-        if (diff < bestDiff) {
-            bestDiff = diff;
-            bestIdx = i;
+    int targetP = m_btnGroupOptRadios ? m_btnGroupOptRadios->checkedId() : -1;
+    if (targetP <= 0 || targetP > m_data.NumberofParameters) {
+        targetP = 1;
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            if (m_data.OutFlag[p]) { targetP = p; break; }
         }
     }
 
-    m_labelOptResult->setText(QString("Optimal Match: Point #%1\n%2 = %3 (Best Achieved)")
-        .arg(bestIdx + 1)
-        .arg(m_data.Names[outIdx])
-        .arg(m_data.Value[outIdx][bestIdx]));
-
-    m_tableOptResult->setRowCount(m_data.NumberofParameters);
-    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
-        m_tableOptResult->setItem(p - 1, 0, new QTableWidgetItem(m_data.Names[p]));
-        m_tableOptResult->setItem(p - 1, 1, new QTableWidgetItem(QString::number(m_data.Value[p][bestIdx])));
-        m_tableOptResult->setItem(p - 1, 2, new QTableWidgetItem(QString::number(m_data.min[p])));
-        m_tableOptResult->setItem(p - 1, 3, new QTableWidgetItem(QString::number(m_data.max[p])));
+    if (m_labelExPName) {
+        m_labelExPName->setText(m_data.Names[targetP] + " =");
     }
 
-    logMessage(QString("-> Optimization completed. Best candidate found at row %1 with output %2.")
-        .arg(bestIdx + 1).arg(m_data.Value[outIdx][bestIdx]));
+    SolverConfig cfg = m_solverConfig;
+    if (m_sliderOptAccuracy) {
+        cfg.supportingPoints = m_sliderOptAccuracy->value();
+    }
+    double meanDist = 0.0;
+    double yPred = ReasonSolver::evaluateDistanceMethod(
+        targetP, m_data, m_baselineInputs, cfg, &meanDist
+    );
+
+    if (m_labelExPValue) {
+        m_labelExPValue->setText(QString::number(yPred, 'f', 6));
+    }
+
+    bool showGrid = (m_chkOptShowGrid && m_chkOptShowGrid->isChecked());
+    bool plotFocus = (!m_chkOptPlotFocus || m_chkOptPlotFocus->isChecked());
+
+    for (auto &card : m_optiCards) {
+        int inP = card.paramIndex;
+        ReasonSolver::VariationCurve curve = ReasonSolver::evaluate1ParameterCurve(
+            targetP, inP, m_data, m_baselineInputs, cfg, 35
+        );
+
+        card.modelSeries->clear();
+        card.upperSeries->clear();
+        card.lowerSeries->clear();
+
+        double yMin = 1e12, yMax = -1e12;
+
+        for (size_t i = 0; i < curve.xVals.size(); ++i) {
+            double x = curve.xVals[i];
+            double y = curve.zVals[i];
+            double up = curve.upperBand[i];
+            double lo = curve.lowerBand[i];
+            card.modelSeries->append(x, y);
+            card.upperSeries->append(x, up);
+            card.lowerSeries->append(x, lo);
+            yMin = std::min({yMin, lo, y});
+            yMax = std::max({yMax, up, y});
+        }
+
+        // Measured data points
+        card.dataScatter->clear();
+        for (int r = 0; r < m_data.NumberofValues; ++r) {
+            double rx = m_data.Value[inP][r];
+            double ry = m_data.Value[targetP][r];
+            card.dataScatter->append(rx, ry);
+            yMin = std::min(yMin, ry);
+            yMax = std::max(yMax, ry);
+        }
+
+        double xMin = m_data.min[inP];
+        double xMax = m_data.max[inP];
+        if (xMax <= xMin) xMax = xMin + 1.0;
+        card.axisX->setRange(xMin, xMax);
+
+        double yPad = (yMax - yMin) * 0.08;
+        if (yPad <= 1e-9) yPad = 0.1;
+        card.axisY->setRange(yMin - yPad, yMax + yPad);
+
+        card.axisX->setGridLineVisible(showGrid);
+        card.axisY->setGridLineVisible(showGrid);
+
+        // Focus point and lines
+        if (plotFocus) {
+            double curX = m_baselineInputs[inP];
+            card.focusPoint->clear();
+            card.focusPoint->append(curX, yPred);
+
+            card.focusLineV->clear();
+            card.focusLineV->append(curX, yMin - yPad);
+            card.focusLineV->append(curX, yMax + yPad);
+
+            card.focusLineH->clear();
+            card.focusLineH->append(xMin, yPred);
+            card.focusLineH->append(xMax, yPred);
+        } else {
+            card.focusPoint->clear();
+            card.focusLineV->clear();
+            card.focusLineH->clear();
+        }
+
+        card.editVal->blockSignals(true);
+        card.editVal->setText(QString::number(m_baselineInputs[inP], 'g', 6));
+        card.editVal->blockSignals(false);
+    }
+}
+
+void MainWindow::onOptSliderMoved(int paramIdx, int sliderVal)
+{
+    if (paramIdx <= 0 || paramIdx > m_data.NumberofParameters) return;
+    double range = m_data.max[paramIdx] - m_data.min[paramIdx];
+    double val = m_data.min[paramIdx] + (sliderVal / 1000.0) * range;
+    m_baselineInputs[paramIdx] = val;
+
+    for (auto &card : m_optiCards) {
+        if (card.paramIndex == paramIdx) {
+            card.editVal->blockSignals(true);
+            card.editVal->setText(QString::number(val, 'g', 6));
+            card.editVal->blockSignals(false);
+            break;
+        }
+    }
+
+    int targetP = m_btnGroupOptRadios ? m_btnGroupOptRadios->checkedId() : -1;
+    if (targetP <= 0 || targetP > m_data.NumberofParameters) {
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            if (m_data.OutFlag[p]) { targetP = p; break; }
+        }
+    }
+
+    SolverConfig cfg = m_solverConfig;
+    if (m_sliderOptAccuracy) {
+        cfg.supportingPoints = m_sliderOptAccuracy->value();
+    }
+    double meanDist = 0.0;
+    double yPred = ReasonSolver::evaluateDistanceMethod(
+        targetP, m_data, m_baselineInputs, cfg, &meanDist
+    );
+    if (m_labelExPValue) {
+        m_labelExPValue->setText(QString::number(yPred, 'f', 6));
+    }
+
+    bool plotFocus = (!m_chkOptPlotFocus || m_chkOptPlotFocus->isChecked());
+
+    for (auto &card : m_optiCards) {
+        if (!plotFocus) {
+            card.focusPoint->clear();
+            card.focusLineV->clear();
+            card.focusLineH->clear();
+            continue;
+        }
+        double curX = m_baselineInputs[card.paramIndex];
+        card.focusPoint->clear();
+        card.focusPoint->append(curX, yPred);
+
+        card.focusLineV->clear();
+        card.focusLineV->append(curX, card.axisY->min());
+        card.focusLineV->append(curX, card.axisY->max());
+
+        card.focusLineH->clear();
+        card.focusLineH->append(card.axisX->min(), yPred);
+        card.focusLineH->append(card.axisX->max(), yPred);
+    }
+}
+
+void MainWindow::onOptEditFinished(int paramIdx)
+{
+    if (paramIdx <= 0 || paramIdx > m_data.NumberofParameters) return;
+    for (auto &card : m_optiCards) {
+        if (card.paramIndex == paramIdx) {
+            bool ok = false;
+            double val = card.editVal->text().toDouble(&ok);
+            if (ok) {
+                m_baselineInputs[paramIdx] = val;
+                double range = m_data.max[paramIdx] - m_data.min[paramIdx];
+                int sVal = (range > 1e-9) ? static_cast<int>((val - m_data.min[paramIdx]) / range * 1000.0) : 500;
+                card.slider->blockSignals(true);
+                card.slider->setValue(std::clamp(sVal, 0, 1000));
+                card.slider->blockSignals(false);
+            }
+            break;
+        }
+    }
+    onReplotOptimization();
+}
+
+void MainWindow::onOptAccuracyChanged(int val)
+{
+    m_solverConfig.supportingPoints = val;
+    onReplotOptimization();
+}
+
+void MainWindow::onOptToggleGrid(bool checked)
+{
+    for (auto &card : m_optiCards) {
+        if (card.axisX) card.axisX->setGridLineVisible(checked);
+        if (card.axisY) card.axisY->setGridLineVisible(checked);
+    }
+}
+
+void MainWindow::onOptScaleAxes()
+{
+    onReplotOptimization();
 }
 
 void MainWindow::onRunValidation()

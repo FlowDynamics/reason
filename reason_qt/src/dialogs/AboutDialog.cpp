@@ -6,10 +6,10 @@
 
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     setWindowTitle("About Reason");
-    setFixedSize(360, 220);
+    setFixedSize(380, 260);
 
     QVBoxLayout *layout = new QVBoxLayout(this);
-    layout->setSpacing(12);
+    layout->setSpacing(10);
 
     QLabel *titleLabel = new QLabel("<b><font size='+2'>reason</font></b><br>Version 0.82 (Qt 6 Edition)", this);
     titleLabel->setAlignment(Qt::AlignCenter);
@@ -20,7 +20,8 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     QLabel *descLabel = new QLabel(
         "A multidimensional parameter analysis, surrogate modeling,\n"
         "and optimization software for injector and hydraulic systems.\n\n"
-        "Ported to modern Qt 6 (64-Bit) & Qt Creator.", this);
+        "Ported to modern Qt 6 (64-Bit) & Qt Creator.\n\n"
+        "Copyright bei frank.rueckert@htwsaar.de", this);
     descLabel->setAlignment(Qt::AlignCenter);
 
     QPushButton *okBtn = new QPushButton("OK", this);

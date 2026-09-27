@@ -71,7 +71,12 @@ private slots:
     void onCalculateSensitivity();
 
     // Tab 5: Optimization
-    void onRunOptimization();
+    void onReplotOptimization();
+    void onOptSliderMoved(int paramIdx, int sliderVal);
+    void onOptEditFinished(int paramIdx);
+    void onOptAccuracyChanged(int val);
+    void onOptToggleGrid(bool checked);
+    void onOptScaleAxes();
 
     // Tab 6: Validation
     void onRunValidation();
@@ -222,12 +227,48 @@ private:
     QChart *m_chartSensiAccuracy;
     QChartView *m_chartViewSensiAccuracy;
 
-    // Tab 5: Optimization
-    QComboBox *m_comboOptOutput;
-    QComboBox *m_comboOptGoal;
-    QDoubleSpinBox *m_spinOptTarget;
-    QLabel *m_labelOptResult;
-    QTableWidget *m_tableOptResult;
+    // Tab 5: Optimization (Experience / Multi-Parameter Equalizer Dashboard)
+    QPushButton *m_btnOptReplot;
+    QPushButton *m_btnOptCopy;
+    QPushButton *m_btnOptClearAll;
+    QCheckBox *m_chkOptShowGrid;
+    QPushButton *m_btnOptScaleAxes;
+    QCheckBox *m_chkOptPlotFocus;
+    QProgressBar *m_progressOpt;
+
+    QLabel *m_labelExPName;
+    QLabel *m_labelExPValue;
+    QLabel *m_labelLoOName;
+    QLabel *m_labelLoOValue;
+
+    QButtonGroup *m_btnGroupOptRadios;
+    QVBoxLayout *m_layoutOptRadios;
+    QSlider *m_sliderOptAccuracy;
+    QChart *m_chartOptAccuracy;
+    QChartView *m_chartViewOptAccuracy;
+
+    QScrollArea *m_scrollOptInputs;
+    QWidget *m_containerOptInputs;
+    QHBoxLayout *m_layoutOptInputCards;
+
+    struct OptiMiniCard {
+        int paramIndex = 0;
+        QChart *chart = nullptr;
+        QChartView *chartView = nullptr;
+        QLineSeries *modelSeries = nullptr;
+        QLineSeries *upperSeries = nullptr;
+        QLineSeries *lowerSeries = nullptr;
+        QScatterSeries *dataScatter = nullptr;
+        QScatterSeries *focusPoint = nullptr;
+        QLineSeries *focusLineV = nullptr;
+        QLineSeries *focusLineH = nullptr;
+        QValueAxis *axisX = nullptr;
+        QValueAxis *axisY = nullptr;
+        QLineEdit *editVal = nullptr;
+        QSlider *slider = nullptr;
+        QLabel *labelMean = nullptr;
+    };
+    std::vector<OptiMiniCard> m_optiCards;
 
     // Tab 6: Validation
     QComboBox *m_comboValiOutput;
