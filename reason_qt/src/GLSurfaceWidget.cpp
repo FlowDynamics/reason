@@ -141,8 +141,8 @@ void GLSurfaceWidget::zoomOut()
 
 void GLSurfaceWidget::resetView()
 {
-    m_rotX = 35.0f;
-    m_rotZ = -45.0f;
+    m_rotX = 30.0f;
+    m_rotZ = -20.0f;
     m_zoom = 1.0f;
     m_panX = 0.0f;
     m_panY = 0.0f;
@@ -427,30 +427,11 @@ void GLSurfaceWidget::render2DOverlayGL()
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_BLEND);
 
-    // 1. Right-side Colorbar Legend
-    int barW = 24;
+    // 1. Right-side Colorbar Legend (Directly on white background matching Builder)
+    int barW = 22;
     int barH = std::max(120, h - 220);
     int barX = w - 120;
     int barY = 70;
-
-    // Draw solid white card behind colorbar
-    glColor3f(1.0f, 1.0f, 1.0f);
-    glBegin(GL_QUADS);
-    glVertex2f(barX - 15, barY - 38);
-    glVertex2f(barX + barW + 85, barY - 38);
-    glVertex2f(barX + barW + 85, barY + barH + 28);
-    glVertex2f(barX - 15, barY + barH + 28);
-    glEnd();
-
-    // Gray border for legend card
-    glColor3f(0.8f, 0.8f, 0.8f);
-    glLineWidth(1.0f);
-    glBegin(GL_LINE_LOOP);
-    glVertex2f(barX - 15, barY - 38);
-    glVertex2f(barX + barW + 85, barY - 38);
-    glVertex2f(barX + barW + 85, barY + barH + 28);
-    glVertex2f(barX - 15, barY + barH + 28);
-    glEnd();
 
     // Color gradient inside the color bar
     int steps = 120;
@@ -482,19 +463,19 @@ void GLSurfaceWidget::render2DOverlayGL()
     glVertex2f(barX, barY + barH);
     glEnd();
 
-    // Draw Title at top of colorbar
-    drawTextGL(barX - 10, barY - 30, m_zName, QFont("Segoe UI", 11, QFont::Bold), Qt::black);
+    // Draw Title at top of colorbar in bold black text
+    drawTextGL(barX - 12, barY - 30, m_zName, QFont("Arial", 12, QFont::Bold), Qt::black);
 
-    // Draw Max and Min values next to colorbar
-    QString strMax = QString::number(m_displayZMax, 'f', 4);
-    QString strMin = QString::number(m_displayZMin, 'f', 4);
-    drawTextGL(barX + barW + 6, barY - 2, strMax, QFont("Segoe UI", 8, QFont::Bold), Qt::black);
-    drawTextGL(barX + barW + 6, barY + barH - 14, strMin, QFont("Segoe UI", 8, QFont::Bold), Qt::black);
+    // Draw Max and Min values next to colorbar (German comma format)
+    QString strMax = QString::number(m_displayZMax, 'f', 4).replace('.', ',');
+    QString strMin = QString::number(m_displayZMin, 'f', 4).replace('.', ',');
+    drawTextGL(barX + barW + 8, barY - 2, strMax, QFont("Arial", 9, QFont::Bold), Qt::black);
+    drawTextGL(barX + barW + 8, barY + barH - 14, strMin, QFont("Arial", 9, QFont::Bold), Qt::black);
 
     // 2. Projected 3D ticks & numbers
     const float xHalf = 1.0f;
     const float yHalf = 1.0f;
-    QFont tickFont("Segoe UI", 8);
+    QFont tickFont("Arial", 8, QFont::Bold);
 
     // X-Axis tick labels
     for (int k = 0; k <= 6; ++k) {
@@ -502,7 +483,7 @@ void GLSurfaceWidget::render2DOverlayGL()
         double valX = m_displayXMin + (m_displayXMax - m_displayXMin) * k / 6.0;
         QPointF p = projectPoint(tx, -yHalf - 0.12f, 0.0, m_lastModelMat, m_lastProjMat, w, h);
         if (p.x() >= 10 && p.x() <= w - 10 && p.y() >= 10 && p.y() <= h - 10) {
-            QString s = QString::number(valX, 'f', 3);
+            QString s = QString::number(valX, 'f', 3).replace('.', ',');
             drawTextGL(p.x() - 18, p.y() - 6, s, tickFont, Qt::black);
         }
     }
@@ -510,9 +491,9 @@ void GLSurfaceWidget::render2DOverlayGL()
     // Centered X-Axis parameter name
     QPointF pXCenter = projectPoint(0.0, -yHalf - 0.35f, 0.0, m_lastModelMat, m_lastProjMat, w, h);
     if (pXCenter.x() >= 10 && pXCenter.x() <= w - 10 && pXCenter.y() >= 10 && pXCenter.y() <= h - 10) {
-        drawTextGL(pXCenter.x() - 35, pXCenter.y() - 8, m_xName, QFont("Segoe UI", 12, QFont::Bold), Qt::black);
+        drawTextGL(pXCenter.x() - 35, pXCenter.y() - 8, m_xName, QFont("Arial", 14, QFont::Bold), Qt::black);
     } else {
-        drawTextGL(w / 2 - 35, h - 35, m_xName, QFont("Segoe UI", 12, QFont::Bold), Qt::black);
+        drawTextGL(w / 2 - 35, h - 35, m_xName, QFont("Arial", 14, QFont::Bold), Qt::black);
     }
 
     // Y-Axis tick labels
@@ -521,7 +502,7 @@ void GLSurfaceWidget::render2DOverlayGL()
         double valY = m_displayYMin + (m_displayYMax - m_displayYMin) * k / 6.0;
         QPointF p = projectPoint(-xHalf - 0.12f, ty, 0.0, m_lastModelMat, m_lastProjMat, w, h);
         if (p.x() >= 10 && p.x() <= w - 10 && p.y() >= 10 && p.y() <= h - 10) {
-            QString s = QString::number(valY, 'f', 3);
+            QString s = QString::number(valY, 'f', 3).replace('.', ',');
             drawTextGL(p.x() - 35, p.y() - 6, s, tickFont, Qt::black);
         }
     }
@@ -529,9 +510,9 @@ void GLSurfaceWidget::render2DOverlayGL()
     // Y-Axis parameter name
     QPointF pYCenter = projectPoint(-xHalf - 0.35f, 0.0, 0.0, m_lastModelMat, m_lastProjMat, w, h);
     if (pYCenter.x() >= 10 && pYCenter.x() <= w - 10 && pYCenter.y() >= 10 && pYCenter.y() <= h - 10) {
-        drawTextGL(pYCenter.x() - 40, pYCenter.y() - 8, m_yName, QFont("Segoe UI", 12, QFont::Bold), Qt::black);
+        drawTextGL(pYCenter.x() - 40, pYCenter.y() - 8, m_yName, QFont("Arial", 14, QFont::Bold), Qt::black);
     } else {
-        drawTextGL(30, h / 2 - 8, m_yName, QFont("Segoe UI", 12, QFont::Bold), Qt::black);
+        drawTextGL(30, h / 2 - 8, m_yName, QFont("Arial", 14, QFont::Bold), Qt::black);
     }
 
     glEnable(GL_DEPTH_TEST);

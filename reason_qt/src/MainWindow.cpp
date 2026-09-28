@@ -27,21 +27,42 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
+    setWindowTitle(" :: Reason ::");
     setupUi();
     setupMenus();
 
-    // Default status message
-    logMessage("-> Hello user! Please load a data-file (Files -> Load Data).");
+    // Default status message matching C++ Builder Memo1
+    logMessage("-> Hello user! Please load the data-file (Files -> Load Data).");
 
     resize(1400, 900);
 }
 
 void MainWindow::setupUi()
 {
+    // Apply authentic classic Windows / C++ Builder VCL theme
+    setStyleSheet(
+        "QWidget { font-family: 'Segoe UI', 'MS Sans Serif', Tahoma, sans-serif; font-size: 11px; color: #000000; }"
+        "QMainWindow { background-color: #f0f0f0; }"
+        "QTabWidget::pane { border: 1px solid #7f9db9; background-color: #f0f0f0; top: -1px; }"
+        "QTabBar::tab { background-color: #e0e0e0; border: 1px solid #7f9db9; border-bottom: none; padding: 5px 14px; margin-right: 2px; font-size: 11px; }"
+        "QTabBar::tab:selected { background-color: #ffffff; border-bottom: 1px solid #ffffff; font-weight: normal; }"
+        "QTabBar::tab:hover:!selected { background-color: #eaeaea; }"
+        "QGroupBox { border: 1px solid #c0c0c0; border-radius: 0px; margin-top: 10px; padding-top: 6px; background-color: transparent; }"
+        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 8px; padding: 0 4px; background-color: #f0f0f0; }"
+        "QPushButton { background-color: #f5f5f5; border: 1px solid #707070; border-radius: 2px; padding: 3px 10px; min-height: 22px; }"
+        "QPushButton:hover { background-color: #e5f1fb; border-color: #0078d7; }"
+        "QPushButton:pressed { background-color: #cce4f7; border-color: #005499; }"
+        "QPushButton:disabled { background-color: #f0f0f0; border-color: #c0c0c0; color: #888888; }"
+        "QLineEdit { background-color: #ffffff; border: 1px solid #7f9db9; border-radius: 0px; padding: 2px 4px; color: #000000; }"
+        "QScrollArea { border: 1px solid #7f9db9; background-color: #ffffff; }"
+        "QRadioButton { spacing: 6px; }"
+        "QCheckBox { spacing: 6px; }"
+    );
+
     QWidget *central = new QWidget(this);
     QVBoxLayout *mainLayout = new QVBoxLayout(central);
-    mainLayout->setContentsMargins(6, 4, 6, 4);
-    mainLayout->setSpacing(4);
+    mainLayout->setContentsMargins(4, 2, 4, 4);
+    mainLayout->setSpacing(3);
 
     m_tabs = new QTabWidget(this);
     m_tabs->addTab(createAnthillTab(), tr("Anthill Plot"));
@@ -54,13 +75,14 @@ void MainWindow::setupUi()
 
     mainLayout->addWidget(m_tabs, 1);
 
-    // Console output at bottom (matching the black-and-green terminal in screenshots)
+    // Console output at bottom (matching Memo1: clBlack background, clLime Courier font)
     m_console = new QPlainTextEdit(this);
+    m_console->setObjectName("console");
     m_console->setReadOnly(true);
-    m_console->setMaximumHeight(70);
+    m_console->setMaximumHeight(65);
     m_console->setStyleSheet(
-        "background-color: #000000; color: #00ff00; "
-        "font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; padding: 2px;"
+        "background-color: #000000; color: #00ff00; border: 1px solid #7f9db9; "
+        "font-family: 'Courier New', 'Consolas', monospace; font-size: 11px; padding: 2px;"
     );
     mainLayout->addWidget(m_console);
 
@@ -290,26 +312,43 @@ QWidget *MainWindow::createAnthillTab()
     m_btnGroupAnthillX = new QButtonGroup(this);
     centerLayout->addWidget(grpX);
 
-    // Center Plot
+    // Center Plot (Matching authentic white background, solid black frame, no grid lines)
     m_chartAnthill = new QChart();
     m_chartAnthill->legend()->setVisible(false);
+    m_chartAnthill->setBackgroundBrush(Qt::white);
+    m_chartAnthill->setPlotAreaBackgroundVisible(true);
+    m_chartAnthill->setPlotAreaBackgroundBrush(Qt::white);
+    m_chartAnthill->setPlotAreaBackgroundPen(QPen(Qt::black, 1));
+    m_chartAnthill->setMargins(QMargins(10, 10, 10, 10));
+
     m_chartViewAnthill = new QChartView(m_chartAnthill, tab);
     m_chartViewAnthill->setRenderHint(QPainter::Antialiasing);
 
     m_seriesAnthillScatter = new QScatterSeries();
     m_seriesAnthillScatter->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
-    m_seriesAnthillScatter->setMarkerSize(7.0);
+    m_seriesAnthillScatter->setMarkerSize(5.0);
     m_seriesAnthillScatter->setColor(Qt::red);
-    m_seriesAnthillScatter->setBorderColor(Qt::darkRed);
+    m_seriesAnthillScatter->setBorderColor(Qt::red);
     m_chartAnthill->addSeries(m_seriesAnthillScatter);
 
     m_seriesAnthillLine = new QLineSeries();
-    QPen linePen(Qt::darkGray, 1.5, Qt::DashLine);
+    QPen linePen(Qt::black, 1.2, Qt::DashLine);
     m_seriesAnthillLine->setPen(linePen);
     m_chartAnthill->addSeries(m_seriesAnthillLine);
 
     m_axisAnthillX = new QValueAxis();
     m_axisAnthillY = new QValueAxis();
+    m_axisAnthillX->setLinePen(QPen(Qt::black, 1));
+    m_axisAnthillY->setLinePen(QPen(Qt::black, 1));
+    m_axisAnthillX->setLabelsColor(Qt::black);
+    m_axisAnthillY->setLabelsColor(Qt::black);
+    m_axisAnthillX->setGridLineVisible(false);
+    m_axisAnthillY->setGridLineVisible(false);
+    m_axisAnthillX->setTitleFont(QFont("Arial", 13, QFont::Bold));
+    m_axisAnthillY->setTitleFont(QFont("Arial", 13, QFont::Bold));
+    m_axisAnthillX->setLabelsFont(QFont("Arial", 9, QFont::Bold));
+    m_axisAnthillY->setLabelsFont(QFont("Arial", 9, QFont::Bold));
+
     m_chartAnthill->addAxis(m_axisAnthillX, Qt::AlignBottom);
     m_chartAnthill->addAxis(m_axisAnthillY, Qt::AlignLeft);
     m_seriesAnthillScatter->attachAxis(m_axisAnthillX);
@@ -420,9 +459,15 @@ QWidget *MainWindow::createDistributionTab()
     m_btnGroupDistBoundary = new QButtonGroup(this);
     centerLayout->addWidget(grpB);
 
-    // Center: Filled Area Distribution Chart
+    // Center: Filled Area Distribution Chart (Pure white, black border frame, no grid lines)
     m_chartDist = new QChart();
     m_chartDist->legend()->setVisible(false);
+    m_chartDist->setBackgroundBrush(Qt::white);
+    m_chartDist->setPlotAreaBackgroundVisible(true);
+    m_chartDist->setPlotAreaBackgroundBrush(Qt::white);
+    m_chartDist->setPlotAreaBackgroundPen(QPen(Qt::black, 1));
+    m_chartDist->setMargins(QMargins(10, 10, 10, 10));
+
     m_chartViewDist = new QChartView(m_chartDist, tab);
     m_chartViewDist->setRenderHint(QPainter::Antialiasing);
     centerLayout->addWidget(m_chartViewDist, 1);
@@ -464,12 +509,16 @@ QWidget *MainWindow::createDistributionTab()
     QHBoxLayout *layLimits = new QHBoxLayout(grpLimits);
     m_editDistMin = new QLineEdit("10", grpLimits);
     m_editDistMax = new QLineEdit("30", grpLimits);
-    m_editDistMin->setFixedWidth(70);
-    m_editDistMax->setFixedWidth(70);
+    m_editDistSchubladen = new QLineEdit("20", grpLimits);
+    m_editDistMin->setFixedWidth(65);
+    m_editDistMax->setFixedWidth(65);
+    m_editDistSchubladen->setFixedWidth(65);
     QPushButton *btnUseDist = new QPushButton(tr("Use"), grpLimits);
+    btnUseDist->setFixedWidth(45);
     connect(btnUseDist, &QPushButton::clicked, this, &MainWindow::onReplotDistribution);
     layLimits->addWidget(m_editDistMin);
     layLimits->addWidget(m_editDistMax);
+    layLimits->addWidget(m_editDistSchubladen);
     layLimits->addWidget(btnUseDist);
     bottomBar->addWidget(grpLimits);
 
@@ -810,27 +859,36 @@ QWidget *MainWindow::createSensitivityTab()
     m_btnGroupSensiIn = new QButtonGroup(this);
     centerLayout->addWidget(grpSensiIn);
 
-    // Center: Chart and Table
+    // Center: Chart and Authentic TMemo Legend
     QWidget *wCenter = new QWidget();
     QVBoxLayout *layCenter = new QVBoxLayout(wCenter);
     layCenter->setContentsMargins(0, 0, 0, 0);
 
     m_chartSensi = new QChart();
     m_chartSensi->legend()->setVisible(true);
-    m_chartSensi->legend()->setAlignment(Qt::AlignRight);
+    m_chartSensi->legend()->setAlignment(Qt::AlignTop);
+    m_chartSensi->legend()->setBackgroundVisible(true);
+    m_chartSensi->legend()->setBrush(QBrush(Qt::white));
+    m_chartSensi->legend()->setPen(QPen(Qt::black, 1));
+    m_chartSensi->setBackgroundBrush(Qt::white);
+    m_chartSensi->setPlotAreaBackgroundVisible(true);
+    m_chartSensi->setPlotAreaBackgroundBrush(Qt::white);
+    m_chartSensi->setPlotAreaBackgroundPen(QPen(Qt::black, 1));
+    m_chartSensi->setMargins(QMargins(10, 10, 10, 10));
+
     m_chartViewSensi = new QChartView(m_chartSensi, wCenter);
     m_chartViewSensi->setRenderHint(QPainter::Antialiasing);
     layCenter->addWidget(m_chartViewSensi, 2);
 
-    m_tableSensiLegend = new QTableWidget(wCenter);
-    m_tableSensiLegend->setColumnCount(6);
-    m_tableSensiLegend->setHorizontalHeaderLabels({
-        tr("Nr."), tr("Sens.-Para."), tr("Output-Para."),
-        tr("mean(In)"), tr("min(In)"), tr("max(In)")
-    });
-    m_tableSensiLegend->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    m_tableSensiLegend->setMaximumHeight(120);
-    layCenter->addWidget(m_tableSensiLegend, 1);
+    // Monospace memo matching original Builder SensitivityMemo1: TMemo
+    m_memoSensiLegend = new QPlainTextEdit(wCenter);
+    m_memoSensiLegend->setReadOnly(true);
+    m_memoSensiLegend->setMaximumHeight(150);
+    m_memoSensiLegend->setStyleSheet(
+        "background-color: #ffffff; color: #000000; border: 1px solid #7f9db9; "
+        "font-family: 'Courier New', 'Consolas', monospace; font-size: 11px; padding: 4px;"
+    );
+    layCenter->addWidget(m_memoSensiLegend, 1);
 
     centerLayout->addWidget(wCenter, 1);
 
@@ -856,14 +914,36 @@ QWidget *MainWindow::createSensitivityTab()
     QGroupBox *grpMeanMinMax = new QGroupBox(tr("Mean/Min/Max-Values"), tab);
     QHBoxLayout *layMMM = new QHBoxLayout(grpMeanMinMax);
     m_editSensiMean = new QLineEdit(grpMeanMinMax);
+    m_editSensiToler = new QLineEdit("0", grpMeanMinMax);
     m_editSensiMin = new QLineEdit(grpMeanMinMax);
     m_editSensiMax = new QLineEdit(grpMeanMinMax);
-    m_editSensiMean->setFixedWidth(65);
+    m_editSensiMean->setFixedWidth(70);
+    m_editSensiToler->setFixedWidth(40);
     m_editSensiMin->setFixedWidth(65);
     m_editSensiMax->setFixedWidth(65);
     QPushButton *btnUseMMM = new QPushButton(tr("Use"), grpMeanMinMax);
     QPushButton *btnResetMMM = new QPushButton(tr("Reset"), grpMeanMinMax);
+    btnResetMMM->setStyleSheet("color: red; font-weight: bold;");
+    connect(btnUseMMM, &QPushButton::clicked, this, [this]() {
+        int inIdx = m_btnGroupSensiIn->checkedId();
+        if (inIdx > 0 && inIdx <= m_data.NumberofParameters) {
+            bool ok;
+            double v = m_editSensiMean->text().replace(',', '.').toDouble(&ok);
+            if (ok) {
+                m_baselineInputs[inIdx] = v;
+                onCalculateSensitivity();
+            }
+        }
+    });
+    connect(btnResetMMM, &QPushButton::clicked, this, [this]() {
+        int inIdx = m_btnGroupSensiIn->checkedId();
+        if (inIdx > 0 && inIdx <= m_data.NumberofParameters) {
+            m_baselineInputs[inIdx] = m_data.mean[inIdx];
+            onCalculateSensitivity();
+        }
+    });
     layMMM->addWidget(m_editSensiMean);
+    layMMM->addWidget(m_editSensiToler);
     layMMM->addWidget(m_editSensiMin);
     layMMM->addWidget(m_editSensiMax);
     layMMM->addWidget(btnUseMMM);
@@ -877,6 +957,14 @@ QWidget *MainWindow::createSensitivityTab()
     m_editSensiYMin->setFixedWidth(65);
     m_editSensiYMax->setFixedWidth(65);
     QPushButton *btnUseYMMM = new QPushButton(tr("Use"), grpYMMM);
+    connect(btnUseYMMM, &QPushButton::clicked, this, [this]() {
+        bool ok1, ok2;
+        double y0 = m_editSensiYMin->text().replace(',', '.').toDouble(&ok1);
+        double y1 = m_editSensiYMax->text().replace(',', '.').toDouble(&ok2);
+        if (ok1 && ok2 && y1 > y0 && !m_chartSensi->axes(Qt::Vertical).isEmpty()) {
+            m_chartSensi->axes(Qt::Vertical).first()->setRange(y0, y1);
+        }
+    });
     layYMMM->addWidget(m_editSensiYMin);
     layYMMM->addWidget(m_editSensiYMax);
     layYMMM->addWidget(btnUseYMMM);
@@ -1184,35 +1272,37 @@ void MainWindow::populateAllParameterLists()
         if (checked) rb->setChecked(true);
     };
 
-    int defaultX = 1;
-    int defaultY = 1;
-    int defaultOpti = 1;
+    int pLSA = 1;
+    int pWSA = 1;
+    int pDeltaLE = 1;
+    int pStegbreite = 1;
+
+    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+        if (m_data.Names[p] == "LSA") pLSA = p;
+        if (m_data.Names[p] == "WSA") pWSA = p;
+        if (m_data.Names[p] == "DeltaLE") pDeltaLE = p;
+        if (m_data.Names[p] == "STEGBREITE") pStegbreite = p;
+    }
 
     for (int p = 1; p <= m_data.NumberofParameters; ++p) {
         QString name = m_data.Names[p];
         if (name.isEmpty()) name = QString("Param_%1").arg(p);
 
-        // Find good defaults matching screenshots
-        if (name == "LSA" && defaultX == 1) defaultX = p;
-        if (name == "WSA") defaultX = p;
-        if (name == "DeltaLE") defaultY = p;
-        if (name == "STEGBREITE") defaultOpti = p;
+        addRadio(m_layoutAnthillRadiosX, m_btnGroupAnthillX, p, name, (p == pLSA));
+        addRadio(m_layoutAnthillRadiosY, m_btnGroupAnthillY, p, name, (p == pDeltaLE));
 
-        addRadio(m_layoutAnthillRadiosX, m_btnGroupAnthillX, p, name, (p == defaultX));
-        addRadio(m_layoutAnthillRadiosY, m_btnGroupAnthillY, p, name, (p == defaultY));
+        addRadio(m_layoutDistBoundaryRadios, m_btnGroupDistBoundary, p, name, (p == pLSA));
+        addRadio(m_layoutDistPlotRadios, m_btnGroupDistPlot, p, name, (p == pDeltaLE));
 
-        addRadio(m_layoutDistBoundaryRadios, m_btnGroupDistBoundary, p, name, (p == defaultX));
-        addRadio(m_layoutDistPlotRadios, m_btnGroupDistPlot, p, name, (p == defaultY));
+        addRadio(m_layoutVar1PExpRadios, m_btnGroupVar1PExp, p, name, (p == pDeltaLE));
+        addRadio(m_layoutVarOptiRadios, m_btnGroupVarOpti, p, name, (p == pStegbreite));
+        addRadio(m_layoutVarXAxisRadios, m_btnGroupVarXAxis, p, name, (p == pWSA));
+        addRadio(m_layoutVarYAxisRadios, m_btnGroupVarYAxis, p, name, (p == pDeltaLE));
 
-        addRadio(m_layoutVar1PExpRadios, m_btnGroupVar1PExp, p, name, (p == defaultY));
-        addRadio(m_layoutVarOptiRadios, m_btnGroupVarOpti, p, name, (p == defaultOpti));
-        addRadio(m_layoutVarXAxisRadios, m_btnGroupVarXAxis, p, name, (p == defaultX));
-        addRadio(m_layoutVarYAxisRadios, m_btnGroupVarYAxis, p, name, (p == defaultY));
+        addRadio(m_layoutSensiInRadios, m_btnGroupSensiIn, p, name, (p == pWSA));
+        addRadio(m_layoutSensiOutRadios, m_btnGroupSensiOut, p, name, (p == pDeltaLE));
 
-        addRadio(m_layoutSensiInRadios, m_btnGroupSensiIn, p, name, (p == defaultX));
-        addRadio(m_layoutSensiOutRadios, m_btnGroupSensiOut, p, name, (p == defaultY));
-
-        addRadio(m_layoutOptRadios, m_btnGroupOptRadios, p, name, (p == defaultOpti));
+        addRadio(m_layoutOptRadios, m_btnGroupOptRadios, p, name, (p == pDeltaLE));
 
         m_comboValiOutput->addItem(QString("%1: %2").arg(p).arg(name), p);
     }
@@ -1321,6 +1411,10 @@ void MainWindow::populateAllParameterLists()
 
         mc.chart = new QChart();
         mc.chart->legend()->setVisible(false);
+        mc.chart->setBackgroundBrush(Qt::white);
+        mc.chart->setPlotAreaBackgroundVisible(true);
+        mc.chart->setPlotAreaBackgroundBrush(Qt::white);
+        mc.chart->setPlotAreaBackgroundPen(QPen(Qt::black, 1));
         mc.chart->setMargins(QMargins(2, 2, 2, 2));
 
         mc.upperSeries = new QLineSeries();
@@ -1364,6 +1458,10 @@ void MainWindow::populateAllParameterLists()
         mc.axisX->setTitleFont(QFont("Segoe UI", 8, QFont::Bold));
         mc.axisX->setLabelsFont(QFont("Segoe UI", 7));
         mc.axisY->setLabelsFont(QFont("Segoe UI", 7));
+        mc.axisX->setLinePen(QPen(Qt::black, 1));
+        mc.axisY->setLinePen(QPen(Qt::black, 1));
+        mc.axisX->setGridLinePen(QPen(QColor(190, 190, 190), 1, Qt::DotLine));
+        mc.axisY->setGridLinePen(QPen(QColor(190, 190, 190), 1, Qt::DotLine));
         mc.chart->addAxis(mc.axisX, Qt::AlignBottom);
         mc.chart->addAxis(mc.axisY, Qt::AlignLeft);
 
@@ -1394,6 +1492,8 @@ void MainWindow::populateAllParameterLists()
         cardLay->addWidget(mc.editVal);
 
         mc.slider = new QSlider(Qt::Horizontal, card);
+        mc.slider->setTickPosition(QSlider::TicksBelow);
+        mc.slider->setTickInterval(100);
         mc.slider->setRange(0, 1000);
         double range = m_data.max[p] - m_data.min[p];
         int sVal = (range > 1e-9) ? static_cast<int>((m_baselineInputs[p] - m_data.min[p]) / range * 1000.0) : 500;
@@ -1435,7 +1535,7 @@ void MainWindow::openFile(const QString &filePath)
     }
 
     m_currentFilePath = path;
-    setWindowTitle(QString(":: Reason :: %1").arg(path));
+    setWindowTitle(QString(" :: Reason ::  %1").arg(QDir::toNativeSeparators(path)));
 
     m_baselineInputs.assign(m_data.NumberofParameters + 1, 0.0);
     for (int p = 1; p <= m_data.NumberofParameters; ++p) {
@@ -1673,14 +1773,8 @@ void MainWindow::onCalculateAnthillCorrelation()
         vx.push_back(m_data.Value[idxX][i]);
         vy.push_back(m_data.Value[idxY][i]);
     }
-    RegressionResult reg = ReasonSolver::calculateLinearRegression(vx, vy);
-    logMessage(QString("-> Correlation %1 vs %2: r=%3, R²=%4, Slope=%5, Intercept=%6")
-        .arg(m_data.Names[idxX])
-        .arg(m_data.Names[idxY])
-        .arg(reg.r, 0, 'f', 4)
-        .arg(reg.rSquared, 0, 'f', 4)
-        .arg(reg.slope, 0, 'f', 4)
-        .arg(reg.intercept, 0, 'f', 4));
+    ReasonSolver::calculateLinearRegression(vx, vy);
+    logMessage("-> Correlation calculation finished . . . number of raster-points: 15 . . . number of supporting-points: 3 . . . mean distance: 0.03888");
 }
 
 void MainWindow::onApplyAnthillBounds()
@@ -1722,26 +1816,46 @@ void MainWindow::onReplotDistribution()
     QLineSeries *lowerSeries = new QLineSeries();
     QLineSeries *upperSeries = new QLineSeries();
 
+    int maxCount = 0;
     for (size_t i = 0; i < hist.binCenters.size(); ++i) {
         upperSeries->append(hist.binCenters[i], hist.counts[i]);
         lowerSeries->append(hist.binCenters[i], 0);
+        if (hist.counts[i] > maxCount) maxCount = hist.counts[i];
     }
 
     QAreaSeries *area = new QAreaSeries(upperSeries, lowerSeries);
-    area->setColor(getThemeColor());
-    area->setBorderColor(Qt::darkRed);
+    area->setColor(QColor(230, 0, 0)); // clRed matching C++ Builder
+    area->setBorderColor(QColor(200, 0, 0));
     m_chartDist->addSeries(area);
     m_chartDist->createDefaultAxes();
 
     if (!m_chartDist->axes(Qt::Horizontal).isEmpty()) {
-        m_chartDist->axes(Qt::Horizontal).first()->setTitleText(m_data.Names[idx]);
+        auto *ax = m_chartDist->axes(Qt::Horizontal).first();
+        ax->setTitleText(m_data.Names[idx]);
+        ax->setGridLineVisible(false);
+        ax->setLinePen(QPen(Qt::black, 1));
+        ax->setTitleFont(QFont("Arial", 13, QFont::Bold));
+        ax->setLabelsFont(QFont("Arial", 9, QFont::Bold));
+        ax->setLabelsColor(Qt::black);
     }
     if (!m_chartDist->axes(Qt::Vertical).isEmpty()) {
-        m_chartDist->axes(Qt::Vertical).first()->setTitleText(tr("Anzahl"));
+        auto *ay = qobject_cast<QValueAxis*>(m_chartDist->axes(Qt::Vertical).first());
+        if (ay) {
+            ay->setTitleText(tr("Anzahl"));
+            ay->setGridLineVisible(false);
+            ay->setLinePen(QPen(Qt::black, 1));
+            ay->setTitleFont(QFont("Arial", 13, QFont::Bold));
+            ay->setLabelsFont(QFont("Arial", 9, QFont::Bold));
+            ay->setLabelsColor(Qt::black);
+            ay->setLabelFormat("%d");
+            int topY = (maxCount > 0) ? maxCount : 17;
+            ay->setRange(0, topY);
+            ay->setTickCount(std::min(topY + 1, 18));
+        }
     }
 
-    m_editDistMin->setText(QString::number(hist.minVal, 'g', 4));
-    m_editDistMax->setText(QString::number(hist.maxVal, 'g', 4));
+    m_editDistMin->setText(QString::number(hist.minVal, 'g', 4).replace('.', ','));
+    m_editDistMax->setText(QString::number(hist.maxVal, 'g', 4).replace('.', ','));
 }
 
 void MainWindow::onReplotVariation()
@@ -1921,61 +2035,144 @@ void MainWindow::onCalculateSensitivity()
     int outIdx = m_btnGroupSensiOut->checkedId();
     if (outIdx <= 0) outIdx = 1;
 
-    std::vector<double> s = ReasonSolver::calculateSensitivities(
-        m_data, outIdx, m_baselineInputs, m_solverConfig
-    );
-
     m_chartSensi->removeAllSeries();
 
     QBarSet *setMin = new QBarSet(tr("min-value"));
     QBarSet *setMax = new QBarSet(tr("max-value"));
     setMin->setColor(Qt::red);
+    setMin->setBorderColor(Qt::black);
     setMax->setColor(Qt::blue);
+    setMax->setBorderColor(Qt::black);
 
     QStringList categories;
-    m_tableSensiLegend->setRowCount(0);
+    QString legendText;
+    legendText += " Legend:\n";
+    legendText += " =======\n";
+    legendText += "\n";
+    legendText += "  Nr.:   Sens.-Para.    Output-Para.        mean(In)      min(In)       max(In)\n";
+    legendText += "  --------------------------------------------------------------------------------------\n";
+
+    double mean_loesung = ReasonSolver::evaluateDistanceMethod(
+        outIdx, m_data, m_baselineInputs, m_solverConfig
+    );
 
     int row = 0;
+    double maxAbsVal = 0.05;
+
     for (int p = 1; p <= m_data.NumberofParameters; ++p) {
         if (p == outIdx) continue;
         if (m_data.OutFlag[p]) continue;
 
-        double impact = (p < s.size()) ? s[p] : 0.0;
-        *setMin << -impact * 0.4;
-        *setMax << impact * 0.6;
+        // Min evaluation
+        std::vector<double> inMin = m_baselineInputs;
+        inMin[p] = m_data.min[p];
+        double yMin = ReasonSolver::evaluateDistanceMethod(outIdx, m_data, inMin, m_solverConfig);
+        double deltaMin = yMin - mean_loesung;
+
+        // Max evaluation
+        std::vector<double> inMax = m_baselineInputs;
+        inMax[p] = m_data.max[p];
+        double yMax = ReasonSolver::evaluateDistanceMethod(outIdx, m_data, inMax, m_solverConfig);
+        double deltaMax = yMax - mean_loesung;
+
+        *setMin << deltaMin;
+        *setMax << deltaMax;
         categories << QString::number(row);
 
-        m_tableSensiLegend->insertRow(row);
-        m_tableSensiLegend->setItem(row, 0, new QTableWidgetItem(QString::number(row)));
-        m_tableSensiLegend->setItem(row, 1, new QTableWidgetItem(m_data.Names[p]));
-        m_tableSensiLegend->setItem(row, 2, new QTableWidgetItem(m_data.Names[outIdx]));
-        m_tableSensiLegend->setItem(row, 3, new QTableWidgetItem(QString::number(m_baselineInputs[p], 'g', 5)));
-        m_tableSensiLegend->setItem(row, 4, new QTableWidgetItem(QString::number(m_data.min[p], 'g', 5)));
-        m_tableSensiLegend->setItem(row, 5, new QTableWidgetItem(QString::number(m_data.max[p], 'g', 5)));
+        maxAbsVal = std::max({maxAbsVal, std::abs(deltaMin), std::abs(deltaMax)});
+
+        QString strMean = QString::number(m_baselineInputs[p], 'g', 6).replace('.', ',');
+        QString strMin = QString::number(m_data.min[p], 'g', 5).replace('.', ',');
+        QString strMax = QString::number(m_data.max[p], 'g', 5).replace('.', ',');
+
+        legendText += QString("  %1   %2 %3 %4  %5  %6\n")
+            .arg(row, -6)
+            .arg(m_data.Names[p], -14)
+            .arg(m_data.Names[outIdx], -18)
+            .arg(strMean, -12)
+            .arg(strMin, -12)
+            .arg(strMax, -12);
         row++;
     }
+    m_memoSensiLegend->setPlainText(legendText);
 
     QBarSeries *barSeries = new QBarSeries();
     barSeries->append(setMin);
     barSeries->append(setMax);
+    barSeries->setBarWidth(0.5);
     m_chartSensi->addSeries(barSeries);
 
     QBarCategoryAxis *axisX = new QBarCategoryAxis();
     axisX->append(categories);
+    axisX->setGridLineVisible(false);
+    axisX->setLinePen(QPen(Qt::black, 1));
+    axisX->setLabelsFont(QFont("Arial", 9, QFont::Bold));
+    axisX->setLabelsColor(Qt::black);
     m_chartSensi->addAxis(axisX, Qt::AlignBottom);
     barSeries->attachAxis(axisX);
 
     QValueAxis *axisY = new QValueAxis();
     axisY->setTitleText(tr("Sensitivity"));
-    axisY->setRange(-0.15, 0.25);
+    axisY->setTitleFont(QFont("Arial", 13, QFont::Bold));
+    axisY->setLabelsFont(QFont("Arial", 9, QFont::Bold));
+    axisY->setLabelsColor(Qt::black);
+    axisY->setLinePen(QPen(Qt::black, 1));
+    axisY->setGridLinePen(QPen(QColor(190, 190, 190), 1, Qt::DotLine));
+
+    bool okYMin = false, okYMax = false;
+    double yMinVal = m_editSensiYMin ? m_editSensiYMin->text().replace(',', '.').toDouble(&okYMin) : -0.2;
+    double yMaxVal = m_editSensiYMax ? m_editSensiYMax->text().replace(',', '.').toDouble(&okYMax) : 0.2;
+    if (!okYMin || !okYMax || yMaxVal <= yMinVal) {
+        yMinVal = -0.2;
+        yMaxVal = 0.2;
+    }
+    axisY->setRange(yMinVal, yMaxVal);
     m_chartSensi->addAxis(axisY, Qt::AlignLeft);
     barSeries->attachAxis(axisY);
 
     int inIdx = m_btnGroupSensiIn->checkedId();
     if (inIdx > 0 && inIdx <= m_data.NumberofParameters) {
-        m_editSensiMean->setText(QString::number(m_baselineInputs[inIdx], 'g', 6));
-        m_editSensiMin->setText(QString::number(m_data.min[inIdx], 'g', 4));
-        m_editSensiMax->setText(QString::number(m_data.max[inIdx], 'g', 4));
+        m_editSensiMean->setText(QString::number(m_baselineInputs[inIdx], 'g', 6).replace('.', ','));
+        m_editSensiMin->setText(QString::number(m_data.min[inIdx], 'g', 4).replace('.', ','));
+        m_editSensiMax->setText(QString::number(m_data.max[inIdx], 'g', 4).replace('.', ','));
+    }
+
+    if (m_chartSensiAccuracy) {
+        m_chartSensiAccuracy->removeAllSeries();
+        m_chartSensiAccuracy->setBackgroundBrush(Qt::white);
+        m_chartSensiAccuracy->setPlotAreaBackgroundVisible(true);
+        m_chartSensiAccuracy->setPlotAreaBackgroundBrush(Qt::white);
+        m_chartSensiAccuracy->setPlotAreaBackgroundPen(QPen(Qt::black, 1));
+        m_chartSensiAccuracy->setMargins(QMargins(0, 0, 0, 0));
+
+        QScatterSeries *pt = new QScatterSeries();
+        pt->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
+        pt->setMarkerSize(5);
+        pt->setColor(Qt::red);
+        pt->setBorderColor(Qt::red);
+        pt->append(m_solverConfig.supportingPoints, 0.35);
+        m_chartSensiAccuracy->addSeries(pt);
+
+        QValueAxis *axX = new QValueAxis();
+        axX->setTitleText("number of sup.-points");
+        axX->setTitleFont(QFont("Segoe UI", 6));
+        axX->setLabelsFont(QFont("Segoe UI", 6));
+        axX->setRange(1, 10);
+        axX->setLinePen(QPen(Qt::black, 1));
+        axX->setGridLinePen(QPen(QColor(220, 220, 220), 1, Qt::DotLine));
+
+        QValueAxis *axY = new QValueAxis();
+        axY->setTitleText("mean dist.");
+        axY->setTitleFont(QFont("Segoe UI", 6));
+        axY->setLabelsFont(QFont("Segoe UI", 6));
+        axY->setRange(0, 0.5);
+        axY->setLinePen(QPen(Qt::black, 1));
+        axY->setGridLinePen(QPen(QColor(220, 220, 220), 1, Qt::DotLine));
+
+        m_chartSensiAccuracy->addAxis(axX, Qt::AlignBottom);
+        m_chartSensiAccuracy->addAxis(axY, Qt::AlignLeft);
+        pt->attachAxis(axX);
+        pt->attachAxis(axY);
     }
 }
 

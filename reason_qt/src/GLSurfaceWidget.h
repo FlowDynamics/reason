@@ -93,9 +93,9 @@ private:
     bool m_hasData = false;
     bool m_showError = false;
 
-    // Camera view angles
-    float m_rotX = 35.0f;  // Elevation
-    float m_rotZ = -45.0f; // Azimuth
+    // Camera view angles matching authentic Builder 3D perspective
+    float m_rotX = 30.0f;  // Elevation
+    float m_rotZ = -20.0f; // Azimuth
     float m_zoom = 1.0f;
     float m_panX = 0.0f;
     float m_panY = 0.0f;

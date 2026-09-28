@@ -160,6 +160,7 @@ private:
     QLineEdit *m_editDistColumns;
     QLineEdit *m_editDistMin;
     QLineEdit *m_editDistMax;
+    QLineEdit *m_editDistSchubladen;
     QChart *m_chartDist;
     QChartView *m_chartViewDist;
 
@@ -219,8 +220,9 @@ private:
     QVBoxLayout *m_layoutSensiOutRadios;
     QChart *m_chartSensi;
     QChartView *m_chartViewSensi;
-    QTableWidget *m_tableSensiLegend;
+    QPlainTextEdit *m_memoSensiLegend;
     QLineEdit *m_editSensiMean;
+    QLineEdit *m_editSensiToler;
     QLineEdit *m_editSensiMin;
     QLineEdit *m_editSensiMax;
     QLineEdit *m_editSensiYMin;
