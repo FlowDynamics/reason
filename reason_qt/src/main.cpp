@@ -24,6 +24,8 @@ int main(int argc, char *argv[]) {
 
     QString screenshotPath;
     int tabIndex = -1;
+    bool autoTrainNN = false;
+    QString exportOnnxPath;
 
     for (int i = 1; i < argc; ++i) {
         QString arg = QString::fromLocal8Bit(argv[i]);
@@ -31,9 +33,20 @@ int main(int argc, char *argv[]) {
             screenshotPath = QString::fromLocal8Bit(argv[++i]);
         } else if (arg == "--tab" && i + 1 < argc) {
             tabIndex = QString::fromLocal8Bit(argv[++i]).toInt();
+        } else if (arg == "--train-nn") {
+            autoTrainNN = true;
+        } else if (arg == "--export-onnx" && i + 1 < argc) {
+            exportOnnxPath = QString::fromLocal8Bit(argv[++i]);
         } else if (!arg.startsWith("--")) {
             window.openFile(arg);
         }
+    }
+
+    if (autoTrainNN) {
+        window.trainNeuralNetwork();
+    }
+    if (!exportOnnxPath.isEmpty()) {
+        window.exportOnnxToFile(exportOnnxPath, true);
     }
 
     if (!screenshotPath.isEmpty()) {

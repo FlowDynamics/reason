@@ -36,6 +36,10 @@
 #include "ReasonData.h"
 #include "ReasonSolver.h"
 #include "GLSurfaceWidget.h"
+#include "neural/NeuralNetModel.h"
+#include "neural/OnnxIO.h"
+#include "neural/GLNeuralNetWidget.h"
+#include <atomic>
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -48,6 +52,9 @@ public slots:
     void openFile(const QString &filePath = QString());
     void saveFile();
     void setCurrentTab(int index) { if (m_tabs && index >= 0 && index < m_tabs->count()) m_tabs->setCurrentIndex(index); }
+    void trainNeuralNetwork() { onTrainNeuralNetwork(); }
+    bool exportOnnxToFile(const QString &filePath, bool physicalScaling = true);
+    bool importOnnxFromFile(const QString &filePath);
 
 private slots:
     // Tab 1: Anthill Plot
@@ -81,6 +88,15 @@ private slots:
     // Tab 6: Validation
     void onRunValidation();
 
+    // Tab 8: Neural Network (ONNX)
+    void onTrainNeuralNetwork();
+    void onStopNeuralNetworkTraining();
+    void onExportOnnx();
+    void onImportOnnx();
+    void onEvaluateNeuralNetwork();
+    void onNNSliderMoved(int paramIdx, int sliderVal);
+    void onNNEditFinished(int paramIdx);
+
     // Menus & Dialogs
     void onWhichFile();
     void onGenerateGrid();
@@ -106,6 +122,7 @@ private:
     QWidget *createSensitivityTab();
     QWidget *createValidationTab();
     QWidget *createRateShapingTab();
+    QWidget *createNeuralNetworkTab();
 
     void populateAllParameterLists();
     void logMessage(const QString &msg);
@@ -285,6 +302,49 @@ private:
     // Tab 7: Rate Shaping
     QChart *m_chartRate;
     QChartView *m_chartViewRate;
+
+    // Tab 8: Neural Network (ONNX)
+    NeuralNetModel m_nnModel;
+    std::atomic<bool> m_nnStopTraining{false};
+
+    QComboBox *m_comboNNTarget = nullptr;
+    QLineEdit *m_editNNHiddenLayers = nullptr;
+    QComboBox *m_comboNNActivation = nullptr;
+    QSpinBox *m_spinNNEpochs = nullptr;
+    QDoubleSpinBox *m_spinNNLearnRate = nullptr;
+    QPushButton *m_btnNNTrain = nullptr;
+    QPushButton *m_btnNNStop = nullptr;
+    QPushButton *m_btnNNExportOnnx = nullptr;
+    QPushButton *m_btnNNImportOnnx = nullptr;
+    QCheckBox *m_chkNNPhysicalScaling = nullptr;
+    QProgressBar *m_progNNTraining = nullptr;
+    QLabel *m_lblNNStatus = nullptr;
+
+    QLabel *m_lblNNR2 = nullptr;
+    QLabel *m_lblNNRMSE = nullptr;
+    QLabel *m_lblNNMaxErr = nullptr;
+    QLabel *m_lblNNFinalLoss = nullptr;
+    QChart *m_chartNNLoss = nullptr;
+    QChartView *m_chartViewNNLoss = nullptr;
+    QLineSeries *m_seriesNNLoss = nullptr;
+    QValueAxis *m_axisNNLossEpoch = nullptr;
+    QValueAxis *m_axisNNLossVal = nullptr;
+
+    QLabel *m_lblNNPrediction = nullptr;
+    QLabel *m_lblNNDistPrediction = nullptr;
+
+    struct NNInputControl {
+        int paramIdx = 0;
+        QLabel *labelName = nullptr;
+        QLineEdit *editVal = nullptr;
+        QSlider *slider = nullptr;
+    };
+    std::vector<NNInputControl> m_nnInputControls;
+    QVBoxLayout *m_layoutNNInputControls = nullptr;
+
+    GLNeuralNetWidget *m_glNeuralNet = nullptr;
+    QSlider *m_sliderNNWeightFilter = nullptr;
+    QLabel *m_lblNNHoverInfo = nullptr;
 };
 
 #endif // MAINWINDOW_H

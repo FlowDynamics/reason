@@ -21,6 +21,8 @@
 #include <QDir>
 #include <QDesktopServices>
 #include <QUrl>
+#include <QSplitter>
+#include <QRegularExpression>
 #include <cmath>
 #include <algorithm>
 
@@ -72,6 +74,7 @@ void MainWindow::setupUi()
     m_tabs->addTab(createSensitivityTab(), tr("Sensitivity"));
     m_tabs->addTab(createValidationTab(), tr("Validation"));
     m_tabs->addTab(createRateShapingTab(), tr("Rate Shaping"));
+    m_tabs->addTab(createNeuralNetworkTab(), tr("Neural Network (ONNX)"));
 
     mainLayout->addWidget(m_tabs, 1);
 
@@ -114,6 +117,11 @@ void MainWindow::setupMenus()
     m_menuFiles->addSeparator();
 
     m_menuFiles->addAction(tr("Generate &Grid"), this, &MainWindow::onGenerateGrid);
+
+    m_menuFiles->addSeparator();
+
+    m_menuFiles->addAction(tr("Export &ONNX Model..."), this, &MainWindow::onExportOnnx);
+    m_menuFiles->addAction(tr("Import O&NNX Model..."), this, &MainWindow::onImportOnnx);
 
     m_menuFiles->addSeparator();
 
@@ -205,6 +213,10 @@ void MainWindow::setupMenus()
     });
 
     m_menuSolver->addAction(tr("Solver &Settings"), this, &MainWindow::onOpenSolverSettings);
+    m_menuSolver->addAction(tr("&Train Neural Network (ONNX)"), this, [this]() {
+        m_tabs->setCurrentIndex(7); // Neural Network tab
+        onTrainNeuralNetwork();
+    });
 
     m_menuSolver->addSeparator();
 
@@ -1231,6 +1243,263 @@ QWidget *MainWindow::createRateShapingTab()
 }
 
 // ----------------------------------------------------------------------------
+// Tab 8: Neural Network (ONNX)
+// ----------------------------------------------------------------------------
+QWidget *MainWindow::createNeuralNetworkTab()
+{
+    QWidget *tab = new QWidget(this);
+    QVBoxLayout *tabLayout = new QVBoxLayout(tab);
+    tabLayout->setContentsMargins(6, 4, 6, 4);
+    tabLayout->setSpacing(4);
+
+    // Top action bar
+    QHBoxLayout *topBar = new QHBoxLayout();
+    m_btnNNTrain = new QPushButton(tr("Auto Train"), tab);
+    m_btnNNTrain->setFixedHeight(28);
+    m_btnNNTrain->setStyleSheet("font-weight: bold; background-color: #e6f2ff; border-color: #0066cc;");
+    connect(m_btnNNTrain, &QPushButton::clicked, this, &MainWindow::onTrainNeuralNetwork);
+    topBar->addWidget(m_btnNNTrain);
+
+    m_btnNNStop = new QPushButton(tr("Stop"), tab);
+    m_btnNNStop->setFixedHeight(28);
+    m_btnNNStop->setEnabled(false);
+    connect(m_btnNNStop, &QPushButton::clicked, this, &MainWindow::onStopNeuralNetworkTraining);
+    topBar->addWidget(m_btnNNStop);
+
+    topBar->addSpacing(10);
+
+    m_btnNNExportOnnx = new QPushButton(tr("Export ONNX..."), tab);
+    m_btnNNExportOnnx->setFixedHeight(28);
+    connect(m_btnNNExportOnnx, &QPushButton::clicked, this, &MainWindow::onExportOnnx);
+    topBar->addWidget(m_btnNNExportOnnx);
+
+    m_btnNNImportOnnx = new QPushButton(tr("Import ONNX..."), tab);
+    m_btnNNImportOnnx->setFixedHeight(28);
+    connect(m_btnNNImportOnnx, &QPushButton::clicked, this, &MainWindow::onImportOnnx);
+    topBar->addWidget(m_btnNNImportOnnx);
+
+    m_chkNNPhysicalScaling = new QCheckBox(tr("Embed Engineering Unit Scaling (for Amesim ROM)"), tab);
+    m_chkNNPhysicalScaling->setChecked(true);
+    m_chkNNPhysicalScaling->setToolTip(tr("Embeds input and output scaling directly into the ONNX Gemm layers so Simcenter Amesim works directly with physical engineering units."));
+    topBar->addWidget(m_chkNNPhysicalScaling);
+
+    topBar->addSpacing(10);
+
+    m_progNNTraining = new QProgressBar(tab);
+    m_progNNTraining->setFixedSize(130, 18);
+    m_progNNTraining->setRange(0, 100);
+    m_progNNTraining->setValue(0);
+    topBar->addWidget(m_progNNTraining);
+
+    m_lblNNStatus = new QLabel(tr("Status: Ready"), tab);
+    m_lblNNStatus->setStyleSheet("color: #444; font-weight: bold;");
+    topBar->addWidget(m_lblNNStatus);
+
+    topBar->addStretch(1);
+    tabLayout->addLayout(topBar);
+
+    // Splitter: Left Controls/Metrics, Right 3D OpenGL Neural Network View
+    QSplitter *splitter = new QSplitter(Qt::Horizontal, tab);
+
+    // =========================================================================
+    // Left Column: Configuration, Accuracy, Live Inference
+    // =========================================================================
+    QWidget *leftPanel = new QWidget(splitter);
+    leftPanel->setFixedWidth(390);
+    QVBoxLayout *leftLay = new QVBoxLayout(leftPanel);
+    leftLay->setContentsMargins(2, 2, 2, 2);
+    leftLay->setSpacing(6);
+
+    // Group 1: Architecture & Training Settings
+    QGroupBox *grpArch = new QGroupBox(tr("Architecture & Training Settings"), leftPanel);
+    QGridLayout *gridArch = new QGridLayout(grpArch);
+    gridArch->setContentsMargins(6, 6, 6, 6);
+    gridArch->setHorizontalSpacing(8);
+    gridArch->setVerticalSpacing(4);
+
+    gridArch->addWidget(new QLabel(tr("Target Output:"), grpArch), 0, 0);
+    m_comboNNTarget = new QComboBox(grpArch);
+    gridArch->addWidget(m_comboNNTarget, 0, 1);
+
+    gridArch->addWidget(new QLabel(tr("Hidden Layers:"), grpArch), 1, 0);
+    m_editNNHiddenLayers = new QLineEdit("16, 16", grpArch);
+    m_editNNHiddenLayers->setToolTip(tr("Comma-separated neuron counts for hidden layers, e.g. '16, 16' or '32, 16'"));
+    gridArch->addWidget(m_editNNHiddenLayers, 1, 1);
+
+    gridArch->addWidget(new QLabel(tr("Activation:"), grpArch), 2, 0);
+    m_comboNNActivation = new QComboBox(grpArch);
+    m_comboNNActivation->addItems({"ReLU", "Tanh", "Sigmoid", "LeakyReLU"});
+    gridArch->addWidget(m_comboNNActivation, 2, 1);
+
+    gridArch->addWidget(new QLabel(tr("Epochs:"), grpArch), 3, 0);
+    m_spinNNEpochs = new QSpinBox(grpArch);
+    m_spinNNEpochs->setRange(10, 5000);
+    m_spinNNEpochs->setValue(500);
+    m_spinNNEpochs->setSingleStep(50);
+    gridArch->addWidget(m_spinNNEpochs, 3, 1);
+
+    gridArch->addWidget(new QLabel(tr("Learning Rate:"), grpArch), 4, 0);
+    m_spinNNLearnRate = new QDoubleSpinBox(grpArch);
+    m_spinNNLearnRate->setRange(0.0001, 1.0);
+    m_spinNNLearnRate->setValue(0.010);
+    m_spinNNLearnRate->setSingleStep(0.005);
+    m_spinNNLearnRate->setDecimals(4);
+    gridArch->addWidget(m_spinNNLearnRate, 4, 1);
+
+    leftLay->addWidget(grpArch);
+
+    // Group 2: Model Performance & Loss Curve
+    QGroupBox *grpPerf = new QGroupBox(tr("Model Performance & Training Loss"), leftPanel);
+    QVBoxLayout *layPerf = new QVBoxLayout(grpPerf);
+    layPerf->setContentsMargins(6, 4, 6, 4);
+    layPerf->setSpacing(3);
+
+    QHBoxLayout *layMetrics = new QHBoxLayout();
+    m_lblNNR2 = new QLabel("R²: -", grpPerf);
+    m_lblNNR2->setStyleSheet("font-weight: bold; color: #007700;");
+    m_lblNNRMSE = new QLabel("RMSE: -", grpPerf);
+    m_lblNNMaxErr = new QLabel("MaxErr: -", grpPerf);
+    layMetrics->addWidget(m_lblNNR2);
+    layMetrics->addWidget(m_lblNNRMSE);
+    layMetrics->addWidget(m_lblNNMaxErr);
+    layPerf->addLayout(layMetrics);
+
+    m_chartNNLoss = new QChart();
+    m_chartNNLoss->legend()->setVisible(false);
+    m_chartNNLoss->setBackgroundBrush(Qt::white);
+    m_chartNNLoss->setPlotAreaBackgroundVisible(true);
+    m_chartNNLoss->setPlotAreaBackgroundBrush(Qt::white);
+    m_chartNNLoss->setPlotAreaBackgroundPen(QPen(Qt::black, 1));
+    m_chartNNLoss->setMargins(QMargins(2, 2, 2, 2));
+
+    m_seriesNNLoss = new QLineSeries();
+    m_seriesNNLoss->setPen(QPen(Qt::blue, 1.5));
+    m_chartNNLoss->addSeries(m_seriesNNLoss);
+
+    m_axisNNLossEpoch = new QValueAxis();
+    m_axisNNLossEpoch->setTitleText(tr("Epoch"));
+    m_axisNNLossEpoch->setTitleFont(QFont("Segoe UI", 7));
+    m_axisNNLossEpoch->setLabelsFont(QFont("Segoe UI", 7));
+    m_axisNNLossEpoch->setLinePen(QPen(Qt::black, 1));
+    m_axisNNLossEpoch->setRange(0, 500);
+
+    m_axisNNLossVal = new QValueAxis();
+    m_axisNNLossVal->setTitleText(tr("MSE Loss"));
+    m_axisNNLossVal->setTitleFont(QFont("Segoe UI", 7));
+    m_axisNNLossVal->setLabelsFont(QFont("Segoe UI", 7));
+    m_axisNNLossVal->setLinePen(QPen(Qt::black, 1));
+    m_axisNNLossVal->setRange(0.0, 0.05);
+
+    m_chartNNLoss->addAxis(m_axisNNLossEpoch, Qt::AlignBottom);
+    m_chartNNLoss->addAxis(m_axisNNLossVal, Qt::AlignLeft);
+    m_seriesNNLoss->attachAxis(m_axisNNLossEpoch);
+    m_seriesNNLoss->attachAxis(m_axisNNLossVal);
+
+    m_chartViewNNLoss = new QChartView(m_chartNNLoss, grpPerf);
+    m_chartViewNNLoss->setRenderHint(QPainter::Antialiasing);
+    m_chartViewNNLoss->setFixedHeight(110);
+    layPerf->addWidget(m_chartViewNNLoss);
+
+    leftLay->addWidget(grpPerf);
+
+    // Group 3: Live Inference & Reason Calculator
+    QGroupBox *grpInfer = new QGroupBox(tr("Live Calculation & Comparison"), leftPanel);
+    QVBoxLayout *layInfer = new QVBoxLayout(grpInfer);
+    layInfer->setContentsMargins(6, 4, 6, 4);
+    layInfer->setSpacing(4);
+
+    QHBoxLayout *layPredLabels = new QHBoxLayout();
+    m_lblNNPrediction = new QLabel("NN: -", grpInfer);
+    m_lblNNPrediction->setStyleSheet("color: #0000cc; font-size: 10pt; font-weight: bold;");
+    m_lblNNDistPrediction = new QLabel("Distance: -", grpInfer);
+    m_lblNNDistPrediction->setStyleSheet("color: #006600; font-size: 10pt; font-weight: bold;");
+    layPredLabels->addWidget(m_lblNNPrediction);
+    layPredLabels->addWidget(m_lblNNDistPrediction);
+    layInfer->addLayout(layPredLabels);
+
+    QScrollArea *scrollInputs = new QScrollArea(grpInfer);
+    scrollInputs->setWidgetResizable(true);
+    QWidget *wInputs = new QWidget();
+    m_layoutNNInputControls = new QVBoxLayout(wInputs);
+    m_layoutNNInputControls->setContentsMargins(2, 2, 2, 2);
+    m_layoutNNInputControls->setSpacing(3);
+    scrollInputs->setWidget(wInputs);
+    layInfer->addWidget(scrollInputs, 1);
+
+    leftLay->addWidget(grpInfer, 1);
+    splitter->addWidget(leftPanel);
+
+    // =========================================================================
+    // Right Panel: 3D Interactive OpenGL Neural Network Canvas
+    // =========================================================================
+    QWidget *rightPanel = new QWidget(splitter);
+    QVBoxLayout *rightLay = new QVBoxLayout(rightPanel);
+    rightLay->setContentsMargins(2, 2, 2, 2);
+    rightLay->setSpacing(4);
+
+    // Canvas Toolbar
+    QHBoxLayout *canvasBar = new QHBoxLayout();
+    QPushButton *btnZoomIn = new QPushButton("+", rightPanel);
+    btnZoomIn->setFixedSize(26, 24);
+    QPushButton *btnZoomOut = new QPushButton("-", rightPanel);
+    btnZoomOut->setFixedSize(26, 24);
+    QPushButton *btnResetView = new QPushButton(tr("Reset View"), rightPanel);
+    btnResetView->setFixedHeight(24);
+    QPushButton *btnToggle3D = new QPushButton(tr("3D / 2D"), rightPanel);
+    btnToggle3D->setFixedHeight(24);
+
+    connect(btnZoomIn, &QPushButton::clicked, this, [this]() { if (m_glNeuralNet) m_glNeuralNet->zoomIn(); });
+    connect(btnZoomOut, &QPushButton::clicked, this, [this]() { if (m_glNeuralNet) m_glNeuralNet->zoomOut(); });
+    connect(btnResetView, &QPushButton::clicked, this, [this]() { if (m_glNeuralNet) m_glNeuralNet->resetView(); });
+    connect(btnToggle3D, &QPushButton::clicked, this, [this]() {
+        if (m_glNeuralNet) m_glNeuralNet->set3DMode(!m_glNeuralNet->is3DMode());
+    });
+
+    canvasBar->addWidget(new QLabel(tr("Left-Drag: Rotate | Right-Drag: Pan | Wheel: Zoom"), rightPanel));
+    canvasBar->addStretch(1);
+    canvasBar->addWidget(btnZoomIn);
+    canvasBar->addWidget(btnZoomOut);
+    canvasBar->addWidget(btnResetView);
+    canvasBar->addWidget(btnToggle3D);
+
+    canvasBar->addSpacing(15);
+    canvasBar->addWidget(new QLabel(tr("Weight Filter:"), rightPanel));
+    m_sliderNNWeightFilter = new QSlider(Qt::Horizontal, rightPanel);
+    m_sliderNNWeightFilter->setRange(0, 100);
+    m_sliderNNWeightFilter->setValue(0);
+    m_sliderNNWeightFilter->setFixedWidth(90);
+    connect(m_sliderNNWeightFilter, &QSlider::valueChanged, this, [this](int val) {
+        if (m_glNeuralNet) {
+            m_glNeuralNet->setWeightThreshold(val * 0.015);
+        }
+    });
+    canvasBar->addWidget(m_sliderNNWeightFilter);
+
+    rightLay->addLayout(canvasBar);
+
+    m_glNeuralNet = new GLNeuralNetWidget(rightPanel);
+    rightLay->addWidget(m_glNeuralNet, 1);
+
+    m_lblNNHoverInfo = new QLabel(tr("Tip: Hover over any neuron to inspect connections, bias and activation."), rightPanel);
+    m_lblNNHoverInfo->setStyleSheet("color: #666; font-size: 8pt;");
+    rightLay->addWidget(m_lblNNHoverInfo);
+
+    connect(m_glNeuralNet, &GLNeuralNetWidget::nodeHovered, this, [this](int l, int n, const QString &info) {
+        if (m_lblNNHoverInfo) {
+            if (l >= 0) m_lblNNHoverInfo->setText(info);
+            else m_lblNNHoverInfo->setText(tr("Tip: Hover over any neuron to inspect connections, bias and activation."));
+        }
+    });
+
+    splitter->addWidget(rightPanel);
+    splitter->setStretchFactor(0, 0);
+    splitter->setStretchFactor(1, 1);
+
+    tabLayout->addWidget(splitter, 1);
+    return tab;
+}
+
+// ----------------------------------------------------------------------------
 // Populate Radio Buttons and UI lists when Data is loaded
 // ----------------------------------------------------------------------------
 void MainWindow::populateAllParameterLists()
@@ -1305,6 +1574,66 @@ void MainWindow::populateAllParameterLists()
         addRadio(m_layoutOptRadios, m_btnGroupOptRadios, p, name, (p == pDeltaLE));
 
         m_comboValiOutput->addItem(QString("%1: %2").arg(p).arg(name), p);
+    }
+
+    if (m_comboNNTarget) {
+        m_comboNNTarget->clear();
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            QString name = m_data.Names[p];
+            m_comboNNTarget->addItem(QString("%1: %2").arg(p).arg(name), p);
+        }
+        int targetIdx = m_comboNNTarget->findData(pDeltaLE);
+        if (targetIdx >= 0) m_comboNNTarget->setCurrentIndex(targetIdx);
+    }
+
+    if (m_layoutNNInputControls) {
+        QLayoutItem *child;
+        while ((child = m_layoutNNInputControls->takeAt(0)) != nullptr) {
+            if (child->widget()) delete child->widget();
+            delete child;
+        }
+        m_nnInputControls.clear();
+
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            if (m_data.OutFlag[p]) continue; // Only input parameters
+
+            NNInputControl ctrl;
+            ctrl.paramIdx = p;
+
+            QWidget *rowWidget = new QWidget();
+            QHBoxLayout *rowLay = new QHBoxLayout(rowWidget);
+            rowLay->setContentsMargins(2, 1, 2, 1);
+            rowLay->setSpacing(4);
+
+            ctrl.labelName = new QLabel(m_data.Names[p], rowWidget);
+            ctrl.labelName->setFixedWidth(65);
+            ctrl.labelName->setFont(QFont("Segoe UI", 8, QFont::Bold));
+            rowLay->addWidget(ctrl.labelName);
+
+            ctrl.slider = new QSlider(Qt::Horizontal, rowWidget);
+            ctrl.slider->setRange(0, 1000);
+            double range = m_data.max[p] - m_data.min[p];
+            int sVal = (range > 1e-9) ? static_cast<int>((m_baselineInputs[p] - m_data.min[p]) / range * 1000.0) : 500;
+            ctrl.slider->setValue(sVal);
+            rowLay->addWidget(ctrl.slider, 1);
+
+            ctrl.editVal = new QLineEdit(rowWidget);
+            ctrl.editVal->setFixedWidth(65);
+            ctrl.editVal->setAlignment(Qt::AlignCenter);
+            ctrl.editVal->setText(QString::number(m_baselineInputs[p], 'g', 5));
+            rowLay->addWidget(ctrl.editVal);
+
+            connect(ctrl.slider, &QSlider::valueChanged, this, [this, p](int val) {
+                onNNSliderMoved(p, val);
+            });
+            connect(ctrl.editVal, &QLineEdit::editingFinished, this, [this, p]() {
+                onNNEditFinished(p);
+            });
+
+            m_nnInputControls.push_back(ctrl);
+            m_layoutNNInputControls->addWidget(rowWidget);
+        }
+        m_layoutNNInputControls->addStretch(1);
     }
 
     // Connect radio group selections
@@ -1554,6 +1883,43 @@ void MainWindow::openFile(const QString &filePath)
     onReplotVariation();
     onReplotOptimization();
     onCalculateSensitivity();
+
+    // Initialize neural network preview architecture for loaded dataset
+    if (m_data.NumberofValues > 0 && m_data.NumberofParameters > 1) {
+        int targetIdx = m_comboNNTarget ? m_comboNNTarget->currentData().toInt() : 1;
+        if (targetIdx <= 0 || targetIdx > m_data.NumberofParameters) targetIdx = 1;
+
+        std::vector<int> inputIndices;
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            if (p != targetIdx && !m_data.OutFlag[p]) {
+                inputIndices.push_back(p);
+            }
+        }
+        if (inputIndices.empty()) {
+            for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+                if (p != targetIdx) inputIndices.push_back(p);
+            }
+        }
+
+        std::vector<QString> inNames;
+        std::vector<double> inMins, inMaxs;
+        for (int p : inputIndices) {
+            inNames.push_back(m_data.Names[p]);
+            inMins.push_back(m_data.min[p]);
+            inMaxs.push_back(m_data.max[p]);
+        }
+
+        m_nnModel.build(static_cast<int>(inputIndices.size()), {16, 16}, 1, ActivationType::ReLU, ActivationType::Linear);
+        m_nnModel.setInputNames(inNames);
+        m_nnModel.setOutputNames({m_data.Names[targetIdx]});
+        m_nnModel.setInputBounds(inMins, inMaxs);
+        m_nnModel.setOutputBounds({m_data.min[targetIdx]}, {m_data.max[targetIdx]});
+
+        if (m_glNeuralNet) {
+            m_glNeuralNet->setModel(&m_nnModel);
+        }
+        onEvaluateNeuralNetwork();
+    }
 }
 
 void MainWindow::saveFile()
@@ -2466,3 +2832,316 @@ void MainWindow::onAbout()
     AboutDialog dlg(this);
     dlg.exec();
 }
+
+// ----------------------------------------------------------------------------
+// Tab 8: Neural Network (ONNX) Slots
+// ----------------------------------------------------------------------------
+void MainWindow::onTrainNeuralNetwork()
+{
+    if (m_data.NumberofValues <= 0) {
+        logMessage("-> Please load a data file before training the neural network.");
+        QMessageBox::information(this, tr("No Data"), tr("Please load a data file before training the neural network."));
+        return;
+    }
+
+    int targetIdx = m_comboNNTarget ? m_comboNNTarget->currentData().toInt() : 1;
+    if (targetIdx <= 0 || targetIdx > m_data.NumberofParameters) targetIdx = 1;
+
+    std::vector<int> inputIndices;
+    for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+        if (p != targetIdx && !m_data.OutFlag[p]) {
+            inputIndices.push_back(p);
+        }
+    }
+    if (inputIndices.empty()) {
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            if (p != targetIdx) inputIndices.push_back(p);
+        }
+    }
+    if (inputIndices.empty()) {
+        logMessage("-> Error: No input parameters available for neural network.");
+        return;
+    }
+
+    // Parse hidden layers
+    QString hiddenStr = m_editNNHiddenLayers ? m_editNNHiddenLayers->text().trimmed() : "16, 16";
+    QStringList tokens = hiddenStr.split(QRegularExpression("[,;\\s]+"), Qt::SkipEmptyParts);
+    std::vector<int> hiddenLayers;
+    for (const QString &tok : tokens) {
+        bool ok = false;
+        int n = tok.toInt(&ok);
+        if (ok && n > 0 && n <= 1024) {
+            hiddenLayers.push_back(n);
+        }
+    }
+    if (hiddenLayers.empty()) {
+        hiddenLayers = {16, 16};
+    }
+
+    // Parse activation
+    QString actStr = m_comboNNActivation ? m_comboNNActivation->currentText() : "ReLU";
+    ActivationType actType = ActivationType::ReLU;
+    if (actStr == "Tanh") actType = ActivationType::Tanh;
+    else if (actStr == "Sigmoid") actType = ActivationType::Sigmoid;
+    else if (actStr == "LeakyReLU") actType = ActivationType::LeakyReLU;
+
+    int epochs = m_spinNNEpochs ? m_spinNNEpochs->value() : 500;
+    double lr = m_spinNNLearnRate ? m_spinNNLearnRate->value() : 0.01;
+
+    std::vector<QString> inNames;
+    std::vector<double> inMins, inMaxs;
+    for (int p : inputIndices) {
+        inNames.push_back(m_data.Names[p]);
+        inMins.push_back(m_data.min[p]);
+        inMaxs.push_back(m_data.max[p]);
+    }
+    QString outName = m_data.Names[targetIdx];
+    double outMin = m_data.min[targetIdx];
+    double outMax = m_data.max[targetIdx];
+
+    // Build dataset matrices
+    std::vector<std::vector<double>> X(m_data.NumberofValues, std::vector<double>(inputIndices.size()));
+    std::vector<std::vector<double>> Y(m_data.NumberofValues, std::vector<double>(1));
+    for (int i = 0; i < m_data.NumberofValues; ++i) {
+        for (size_t j = 0; j < inputIndices.size(); ++j) {
+            X[i][j] = m_data.Value[inputIndices[j]][i];
+        }
+        Y[i][0] = m_data.Value[targetIdx][i];
+    }
+
+    // Initialize model architecture
+    m_nnModel.build(static_cast<int>(inputIndices.size()), hiddenLayers, 1, actType, ActivationType::Linear);
+    m_nnModel.setInputNames(inNames);
+    m_nnModel.setOutputNames({outName});
+    m_nnModel.setInputBounds(inMins, inMaxs);
+    m_nnModel.setOutputBounds({outMin}, {outMax});
+
+    if (m_glNeuralNet) {
+        m_glNeuralNet->setModel(&m_nnModel);
+    }
+
+    // UI state setup
+    if (m_btnNNTrain) m_btnNNTrain->setEnabled(false);
+    if (m_btnNNStop) m_btnNNStop->setEnabled(true);
+    if (m_progNNTraining) m_progNNTraining->setValue(0);
+    if (m_lblNNStatus) m_lblNNStatus->setText(tr("Status: Training..."));
+    if (m_seriesNNLoss) m_seriesNNLoss->clear();
+    if (m_axisNNLossEpoch) m_axisNNLossEpoch->setRange(0, epochs);
+    m_nnStopTraining = false;
+
+    logMessage(QString("-> Training Neural Network (%1 inputs -> [%2] -> 1 output, %3 epochs, lr=%4)...")
+        .arg(inputIndices.size())
+        .arg(hiddenStr)
+        .arg(epochs)
+        .arg(lr));
+
+    double maxLossRecorded = 0.001;
+    auto progressCb = [this, epochs, &maxLossRecorded](int epoch, double loss, double /*r2*/) {
+        int step = std::max(1, epochs / 50);
+        if (epoch % step == 0 || epoch == epochs) {
+            int prog = static_cast<int>((double)epoch / epochs * 100.0);
+            if (m_progNNTraining) m_progNNTraining->setValue(prog);
+            if (m_seriesNNLoss) m_seriesNNLoss->append(epoch, loss);
+            if (loss > maxLossRecorded) maxLossRecorded = loss;
+            if (m_axisNNLossVal) m_axisNNLossVal->setRange(0.0, maxLossRecorded * 1.15);
+            QApplication::processEvents();
+        }
+    };
+
+    TrainMetrics metrics = m_nnModel.train(X, Y, epochs, lr, 1e-5, progressCb, &m_nnStopTraining);
+
+    if (m_lblNNR2) m_lblNNR2->setText(QString("R²: %1").arg(metrics.r2, 0, 'f', 4));
+    if (m_lblNNRMSE) m_lblNNRMSE->setText(QString("RMSE: %1").arg(metrics.rmse, 0, 'g', 4));
+    if (m_lblNNMaxErr) m_lblNNMaxErr->setText(QString("MaxErr: %1").arg(metrics.maxError, 0, 'g', 4));
+
+    if (m_glNeuralNet) {
+        m_glNeuralNet->setModel(&m_nnModel);
+    }
+
+    onEvaluateNeuralNetwork();
+
+    if (m_btnNNTrain) m_btnNNTrain->setEnabled(true);
+    if (m_btnNNStop) m_btnNNStop->setEnabled(false);
+    if (m_progNNTraining) m_progNNTraining->setValue(100);
+    if (m_lblNNStatus) m_lblNNStatus->setText(m_nnStopTraining ? tr("Status: Stopped") : tr("Status: Completed"));
+
+    logMessage(QString("-> Neural Network training %1: R² = %2, RMSE = %3, MaxErr = %4")
+        .arg(m_nnStopTraining ? "stopped" : "completed")
+        .arg(metrics.r2, 0, 'f', 4)
+        .arg(metrics.rmse, 0, 'g', 4)
+        .arg(metrics.maxError, 0, 'g', 4));
+}
+
+void MainWindow::onStopNeuralNetworkTraining()
+{
+    m_nnStopTraining = true;
+    if (m_lblNNStatus) m_lblNNStatus->setText(tr("Status: Stopping..."));
+}
+
+bool MainWindow::exportOnnxToFile(const QString &filePath, bool physicalScaling)
+{
+    if (m_nnModel.layers().empty()) {
+        logMessage("-> Error: No neural network model to export.");
+        return false;
+    }
+    QString err;
+    if (OnnxIO::save(filePath, m_nnModel, physicalScaling, &err)) {
+        logMessage(QString("-> ONNX model exported: %1 (Physical scaling embedded: %2)")
+            .arg(filePath).arg(physicalScaling ? "Yes" : "No"));
+        return true;
+    } else {
+        logMessage(QString("-> ONNX export failed: %1").arg(err));
+        return false;
+    }
+}
+
+bool MainWindow::importOnnxFromFile(const QString &filePath)
+{
+    QString err;
+    if (OnnxIO::load(filePath, m_nnModel, &err)) {
+        if (m_glNeuralNet) {
+            m_glNeuralNet->setModel(&m_nnModel);
+        }
+        logMessage(QString("-> ONNX model imported: %1 (%2 layers, %3 inputs, %4 outputs)")
+            .arg(filePath)
+            .arg(m_nnModel.layers().size())
+            .arg(m_nnModel.inputNames().size())
+            .arg(m_nnModel.outputNames().size()));
+
+        if (m_lblNNStatus) m_lblNNStatus->setText(tr("Status: ONNX Model Loaded"));
+        onEvaluateNeuralNetwork();
+        return true;
+    } else {
+        logMessage(QString("-> ONNX import failed: %1").arg(err));
+        return false;
+    }
+}
+
+void MainWindow::onExportOnnx()
+{
+    if (m_nnModel.layers().empty()) {
+        QMessageBox::information(this, tr("Export ONNX"), tr("Please train or import a neural network first before exporting."));
+        return;
+    }
+
+    QString defaultName = "reason_model.onnx";
+    if (!m_nnModel.outputNames().empty()) {
+        defaultName = QString("reason_nn_%1.onnx").arg(m_nnModel.outputNames()[0]);
+    }
+
+    QString path = QFileDialog::getSaveFileName(
+        this, tr("Export ONNX Model for Amesim"), defaultName, tr("ONNX Model (*.onnx);;All Files (*.*)")
+    );
+    if (path.isEmpty()) return;
+
+    bool embedScaling = m_chkNNPhysicalScaling ? m_chkNNPhysicalScaling->isChecked() : true;
+    if (exportOnnxToFile(path, embedScaling)) {
+        QMessageBox::information(this, tr("ONNX Export Successful"),
+            tr("ONNX model saved to:\n%1\n\nCompatible with Simcenter Amesim Neural Network Import tool.\nPhysical unit scaling embedded: %2")
+            .arg(path).arg(embedScaling ? "Yes" : "No"));
+    } else {
+        QMessageBox::warning(this, tr("ONNX Export Error"), tr("Failed to export ONNX model."));
+    }
+}
+
+void MainWindow::onImportOnnx()
+{
+    QString path = QFileDialog::getOpenFileName(
+        this, tr("Import ONNX Model"), QString(), tr("ONNX Model (*.onnx);;All Files (*.*)")
+    );
+    if (path.isEmpty()) return;
+
+    if (importOnnxFromFile(path)) {
+        QMessageBox::information(this, tr("ONNX Import Successful"),
+            tr("Loaded ONNX model from:\n%1\n\nInput dimension: %2\nOutput dimension: %3\nLayers: %4")
+            .arg(path)
+            .arg(m_nnModel.inputNames().size())
+            .arg(m_nnModel.outputNames().size())
+            .arg(m_nnModel.layers().size()));
+    } else {
+        QMessageBox::warning(this, tr("ONNX Import Error"), tr("Failed to import ONNX model."));
+    }
+}
+
+void MainWindow::onEvaluateNeuralNetwork()
+{
+    if (m_nnModel.layers().empty() || m_data.NumberofValues <= 0) return;
+
+    // Match input names to m_baselineInputs
+    std::vector<double> inVals(m_nnModel.inputNames().size(), 0.0);
+    for (size_t i = 0; i < m_nnModel.inputNames().size(); ++i) {
+        QString name = m_nnModel.inputNames()[i];
+        int paramIdx = -1;
+        for (int p = 1; p <= m_data.NumberofParameters; ++p) {
+            if (m_data.Names[p] == name) {
+                paramIdx = p;
+                break;
+            }
+        }
+        if (paramIdx > 0 && paramIdx < static_cast<int>(m_baselineInputs.size())) {
+            inVals[i] = m_baselineInputs[paramIdx];
+        } else if (i < m_nnModel.inputMin().size()) {
+            inVals[i] = (m_nnModel.inputMin()[i] + m_nnModel.inputMax()[i]) * 0.5;
+        }
+    }
+
+    std::vector<double> nnOut = m_nnModel.predict(inVals);
+    std::vector<std::vector<double>> layerActs;
+    m_nnModel.forwardWithActivations(inVals, layerActs);
+
+    if (m_glNeuralNet) {
+        m_glNeuralNet->setActivations(layerActs);
+    }
+
+    if (!nnOut.empty() && m_lblNNPrediction) {
+        QString outName = m_nnModel.outputNames().empty() ? "Output" : m_nnModel.outputNames()[0];
+        m_lblNNPrediction->setText(QString("NN (%1): %2").arg(outName).arg(nnOut[0], 0, 'f', 5));
+    }
+
+    int targetIdx = m_comboNNTarget ? m_comboNNTarget->currentData().toInt() : 1;
+    if (targetIdx > 0 && targetIdx <= m_data.NumberofParameters && m_lblNNDistPrediction) {
+        double distPred = ReasonSolver::evaluateDistanceMethod(targetIdx, m_data, m_baselineInputs, m_solverConfig);
+        m_lblNNDistPrediction->setText(QString("Distance Method: %1").arg(distPred, 0, 'f', 5));
+    }
+}
+
+void MainWindow::onNNSliderMoved(int paramIdx, int sliderVal)
+{
+    if (paramIdx <= 0 || paramIdx > m_data.NumberofParameters) return;
+    double range = m_data.max[paramIdx] - m_data.min[paramIdx];
+    double val = m_data.min[paramIdx] + (sliderVal / 1000.0) * range;
+    m_baselineInputs[paramIdx] = val;
+
+    for (auto &ctrl : m_nnInputControls) {
+        if (ctrl.paramIdx == paramIdx) {
+            ctrl.editVal->blockSignals(true);
+            ctrl.editVal->setText(QString::number(val, 'g', 5));
+            ctrl.editVal->blockSignals(false);
+            break;
+        }
+    }
+
+    onEvaluateNeuralNetwork();
+}
+
+void MainWindow::onNNEditFinished(int paramIdx)
+{
+    if (paramIdx <= 0 || paramIdx > m_data.NumberofParameters) return;
+    for (auto &ctrl : m_nnInputControls) {
+        if (ctrl.paramIdx == paramIdx) {
+            bool ok = false;
+            double val = ctrl.editVal->text().toDouble(&ok);
+            if (ok) {
+                m_baselineInputs[paramIdx] = val;
+                double range = m_data.max[paramIdx] - m_data.min[paramIdx];
+                int sVal = (range > 1e-9) ? static_cast<int>((val - m_data.min[paramIdx]) / range * 1000.0) : 500;
+                ctrl.slider->blockSignals(true);
+                ctrl.slider->setValue(std::clamp(sVal, 0, 1000));
+                ctrl.slider->blockSignals(false);
+            }
+            break;
+        }
+    }
+    onEvaluateNeuralNetwork();
+}
+

@@ -56,6 +56,13 @@ Tab Indices:
 - `4`: Sensitivity
 - `5`: Validation (Leave-One-Out)
 - `6`: Rate Shaping
+- `7`: Neural Network (ONNX)
+
+CLI Flags:
+- `--tab <index>`: Selects tab index on launch.
+- `--screenshot <path>`: Headless capture of window to image file.
+- `--train-nn`: Automatically executes neural network training on loaded dataset.
+- `--export-onnx <path>`: Exports trained neural network to ONNX format (with physical unit scaling embedded).
 
 ---
 
@@ -113,6 +120,22 @@ Any changes to UI controls, charts, or dialogs must adhere to the original VCL s
 - **Title:** `Info`
 - **Layout:** Sunken 2px inset white panel on the left containing `reason.ico`, bold `Arial Black` title `"Reason"`, version string `"V 0.82 (Qt 6 Edition)"`, copyright notice `"Copyright by Frank Rückert (frank.rueckert@htwsaar.de)"`, and red cursive quote `"No reason, no rhyme."`.
 
+### 8. Tab 8: Neural Network (ONNX) & Interactive 3D OpenGL Topology
+- **Layout:** Horizontal splitter separating left control / training dashboard from right 3D OpenGL network view.
+- **Left Panel:**
+  - Architecture & Training Settings: Target output selector, configurable hidden layers (e.g. `16, 16`), activation function (`ReLU`, `Tanh`, `Sigmoid`, `LeakyReLU`), epochs, learning rate.
+  - Model Performance & Loss: Live $R^2$, $\text{RMSE}$, $\text{MaxErr}$, and dynamic MSE loss convergence chart.
+  - Live Calculation & Comparison: Dual prediction labels comparing Neural Network prediction with Reason's classic Distance Method at identical inputs in real-time, accompanied by parameter sliders and numerical edit boxes.
+- **Right Panel (Interactive OpenGL):**
+  - Full 3D camera controls: Left-mouse drag (pitch & yaw rotation), right/middle drag (pan), wheel (zoom).
+  - 3D/2D toggle button, reset view, and weight threshold slider to filter weak synaptic connections.
+  - Synaptic connection rendering: Color-coded by weight sign (blue/cyan for positive, red for negative) and scaled in line width and opacity by weight magnitude.
+  - Interactive neuron hovering: Highlights connected weights, displays neuron identifier, layer index, bias, and live activation.
+- **Simcenter Amesim ROM Compatibility:**
+  - Zero-dependency binary ONNX serialization compliant with ONNX opset 13.
+  - Physical unit scaling embedding: Folds input min-max normalization into layer 0 weights and biases, and folds output denormalization into the final layer weights and biases. When imported into Simcenter Amesim's Neural Network Import tool, the ROM block accepts raw physical engineering units directly.
+  - Full bidirectional support: Export `.onnx` and Import `.onnx` models.
+
 ---
 
 ## Numerical Algorithms Reference
@@ -120,3 +143,5 @@ Any changes to UI controls, charts, or dialogs must adhere to the original VCL s
 - **Distance Method (`Abstandsmethode`):** Weighted kernel surrogate model calculating prediction based on distance metrics to supporting points with Gaussian/Gabriel/Epanechnikov kernels.
 - **Leave-One-Out (LoO):** Exhaustive cross-validation evaluating surrogate model error per point and generating $R^2$, $\sigma$, and error statistics.
 - **Input Equalizer:** Baseline input vector setting custom working points for 1D parameter variation slices and sensitivity perturbations.
+- **Neural Network Surrogate (MLP):** Multi-Layer Perceptron trained via Adam optimizer with mini-batch / full-batch gradient descent, backpropagation, and optional L2 regularization. Supports Xavier/He initialization and exact forward activation tracking for visualization.
+

@@ -71,6 +71,12 @@ set(PROJECT_SOURCES
     src/dialogs/CorrelationDialog.cpp
     src/dialogs/EqualizerDialog.h
     src/dialogs/EqualizerDialog.cpp
+    src/neural/NeuralNetModel.h
+    src/neural/NeuralNetModel.cpp
+    src/neural/OnnxIO.h
+    src/neural/OnnxIO.cpp
+    src/neural/GLNeuralNetWidget.h
+    src/neural/GLNeuralNetWidget.cpp
     src/resources/reason.qrc
     ${NUMERICS_SOURCES}
 )
@@ -85,6 +91,7 @@ add_executable(reason ${PROJECT_SOURCES})
 
 target_include_directories(reason PRIVATE
     src
+    src/neural
     src/numerics
     src/numerics/lut
     src/dialogs
