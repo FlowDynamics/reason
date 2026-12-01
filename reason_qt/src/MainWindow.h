@@ -23,6 +23,7 @@
 #include <QHBoxLayout>
 #include <QGridLayout>
 #include <QGroupBox>
+#if __has_include(<QtCharts/QChartView>)
 #include <QtCharts/QChartView>
 #include <QtCharts/QChart>
 #include <QtCharts/QScatterSeries>
@@ -32,6 +33,9 @@
 #include <QtCharts/QBarSet>
 #include <QtCharts/QBarCategoryAxis>
 #include <QtCharts/QValueAxis>
+#else
+#include "QtChartsCompat.h"
+#endif
 
 #include "ReasonData.h"
 #include "ReasonSolver.h"

@@ -1,60 +1,55 @@
-# reason
+# Reason — DoE, Surrogate Modeling & ONNX Neural Network Workbench
 
-**reason** ist ein technisch-wissenschaftliches Berechnungs-, Analyse- und Optimierungswerkzeug zur Auswertung von Kennfeldern, Sensitivitätsanalysen, DoE-Verfahren (Design of Experiments) und Optimierungen von Einspritzdüsen und hydraulischen Komponenten (z. B. Common-Rail-Injektoren, Windokan-Messungen, Sacklochdüsen, Kavitationsmodelle).
+**Official Website & Installer Download:** [https://flowdynamics.github.io/reason/](https://flowdynamics.github.io/reason/)  
+**Direct Windows 64-bit Installer (NSIS):** [`Reason_Setup_0.82_win64.exe`](https://github.com/FlowDynamics/reason/releases/latest/download/Reason_Setup_0.82_win64.exe)
 
-## Funktionen & Methoden
+---
 
-* **Versuchsplanung & Abtastung (DoE):**
-  * Quasi-Zufallssequenzen / Sobol-Sequenzen (`Sobol.h`)
-  * Latin-Hypercube-Sampling
-* **Numerik & Datenanalyse:**
-  * Sensitivitäts- und Korrelationsanalysen (`CorA_Unit1`)
-  * Lineare Regression und Gleichungssysteme (`linreg`, `linpack`, `blas`)
-  * Leave-One-Out (LoO) Validierung zur Modellgüteprüfung (`LoODlgUnit`, `LoOAllDlgUnit`)
-  * Equalizer-Funktionen zur Parameteranpassung (`InputEqualizerUnit`)
-* **Visualisierung & Auswertung:**
-  * 2D- und 3D-Schnittkurven und Antwortflächen (TeeChart)
-  * Farbpaletten / Colorbars (`lut/`) für Kennfeldansichten
+**Reason** (developed by **Prof. Dr.-Ing. Frank U. Rückert**, htw saar) is a scientific engineering calculation, Design of Experiments (DoE), surrogate modeling, and AI workbench. Companion software to the textbook ***Introduction to Simcenter Amesim***, it enables students, researchers, and engineers to analyze multi-parameter simulation tables, explore 3D response surfaces, and **read, inspect, train, and export standardized `.onnx` (ON) neural network files** directly for *Simcenter Amesim*.
 
-## Projektstruktur
+*(Deutsch: **Reason** ist ein technisch-wissenschaftliches Berechnungs-, Analyse- und Optimierungswerkzeug zur Auswertung von Kennfeldern, Sensitivitätsanalysen, DoE-Verfahren und ONNX-Neuronalen-Netzen für Simcenter Amesim.)*
 
-```
+## Quick Download & Installation (Windows 10/11 64-bit)
+
+Readers of ***Introduction to Simcenter Amesim*** and any interested user can install Reason directly without administrator privileges or external dependencies:
+
+1. Download **[`Reason_Setup_0.82_win64.exe`](https://github.com/FlowDynamics/reason/releases/latest/download/Reason_Setup_0.82_win64.exe)** from our [Website](https://flowdynamics.github.io/reason/) or [GitHub Releases](https://github.com/FlowDynamics/reason/releases/latest).
+2. Run the Nullsoft (NSIS) installer — Qt 6, OpenGL libraries, user manual (`Reason_Benutzerhandbuch.pdf`), and example `.rsn` / `.onnx` datasets are bundled out of the box.
+
+## Key Features & Methods
+
+* **ON / ONNX Neural Network Interoperability (`reason_qt/src/neural/`):**
+  * Zero-dependency binary ONNX (Opset 13) reader (`OnnxIO::load`) & exporter (`OnnxIO::save`).
+  * Interactive **3D OpenGL Neural Network Topology Viewer** displaying excitatory (blue) and inhibitory (red) weights, biases, and live activations.
+  * Multi-Layer Perceptron (MLP) training with Adam optimizer and **Embedded Engineering Unit Scaling** so *Simcenter Amesim*'s *Neural Network Import* accepts raw physical units directly.
+* **Design of Experiments (DoE) & Surrogate Numerics:**
+  * Quasi-random Sobol sequences (`Sobol.h`) & Latin Hypercube Sampling datasets (`.rsn`).
+  * Modified Shepard Inverse Distance Weighting (IDW / Distance Method), linear regression (`linreg`, `linpack`, `blas`), and exhaustive Leave-One-Out Cross-Validation (LOOCV).
+* **Interactive Visualization:**
+  * 3D OpenGL response surfaces (`GLSurfaceWidget`) with 15 scientific colormaps (`lut/`), Multi-Parameter Equalizer dashboard, Sensitivity bar charts, Anthill plots, Distributions, and Rate Shaping.
+
+## Repository Structure
+
+```text
 reason/
-├── .gitignore                                 # Git-Ignore für RAD Studio, Qt & Windows
-├── CMakeLists.txt                             # Root CMake Workspace (bindet reason_qt ein)
-├── README.md                                  # Projektbeschreibung
-├── *.rsn, *.xlsx, *.txt, *.prn                # Referenz- und Messdatensätze (z. B. Windokan, Sackloch)
-├── reason_qt/                                 # Moderne Portierung auf Qt 6 & Qt Creator
-│   ├── CMakeLists.txt                         # CMake Projektdatei (empfohlen für Qt Creator 16)
-│   ├── reason.pro                             # QMake Projektdatei (Alternative)
-│   └── src/
-│       ├── main.cpp                           # Applikationseinstiegspunkt
-│       ├── MainWindow.h / .cpp                # Hauptfenster (Anthill, Verteilung, Variation etc.)
-│       ├── ReasonData.h / .cpp                # Datenmodell (TDimPara) & RSN-Dateiparser
-│       ├── ReasonSolver.h / .cpp              # Abstandsmethode, Regression, Validierung
-│       ├── dialogs/                           # About-, SolverSettings-, Correlation-, EqualizerDialog
-│       ├── numerics/                          # BLAS, LINPACK, LinReg, Sobol, LUT Colorbars
-│       └── resources/                         # Icons & Qt Resource-Datei
-├── src_082/                                   # Legacy C++ Quellcode & VCL-Formulare (C++ Builder)
-│   ├── Project2.cbproj / Reason.bpr           # C++ Builder Projektdateien
-│   ├── Reason.cpp                             # Applikationseinsprungpunkt
-│   ├── mcp_Unit1.*                            # Hauptformular und Steuerungslogik
-│   ├── CorA_Unit1.*                           # Korrelationsanalyse
-│   ├── LoODlgUnit.*, LoOAllDlgUnit.*          # Validierungsdialoge
-│   └── ...
-└── optiflowNeuralNetwork/                     # Neuronales Netzwerk Tool (Qt)
-    ├── NeuralNetwork.pro                      # Qt Projektdatei
-    ├── neuralnetwork.cpp / .h / .ui           # Qt GUI & Hauptfenster
-    └── ...
+├── CMakeLists.txt                  # Root CMake Workspace
+├── README.md                       # Project overview & download links
+├── Reason_Benutzerhandbuch.pdf     # User manual (PDF)
+├── docs/                           # GitHub Pages website (https://flowdynamics.github.io/reason/)
+├── installer/                      # Nullsoft NSIS installer script (reason_installer.nsi) & LICENSE
+├── reason_qt/                      # Modern 64-bit Qt 6 / C++17 Edition
+│   ├── CMakeLists.txt              # CMake build configuration (works with or without QtCharts)
+│   └── src/                        # MainWindow, ReasonSolver, OpenGL 3D & ONNX Neural Network engine
+├── src_082/                        # Legacy Embarcadero C++ Builder VCL source code
+└── optiflowNeuralNetwork/          # Classic Optiflow Neural Network (ONN) Qt tool
 ```
 
-## Entwicklungsumgebung & Start in Qt Creator
+## Building from Source (Qt 6.9+ / MinGW 64-bit)
 
-* **reason_qt (Modern, 64-Bit Qt 6):**
-  * Entwickelt und getestet für **Qt Creator 16.0.0 (Enterprise)** mit **Qt 6.9.0 (MinGW 64-bit)**.
-  * Unterstützt sowohl **CMake** (`reason_qt/CMakeLists.txt` oder Hauptordner `CMakeLists.txt`) als auch **QMake** (`reason_qt/reason.pro`).
-  * In Qt Creator einfach über `Datei -> Datei oder Projekt öffnen...` die `CMakeLists.txt` oder `reason.pro` auswählen.
-* **reason (src_082, Legacy):** Entwickelt mit **Embarcadero C++ Builder** (VCL-Framework, 32-Bit Windows Application).
-* **optiflowNeuralNetwork:** Entwickelt mit **Qt Creator** (C++ / Qt-Framework).
+```powershell
+$env:PATH = "C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\Ninja;C:\Qt\Tools\CMake_64\bin;C:\Qt\6.9.0\mingw_64\bin;" + $env:PATH
+cmake -B reason_qt/build -S reason_qt -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build reason_qt/build
+```
 
-
+To rebuild the NSIS installer (`Reason_Setup_0.82_win64.exe`), run `makensis installer/reason_installer.nsi`.

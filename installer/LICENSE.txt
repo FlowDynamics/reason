@@ -1,0 +1,31 @@
+Reason - Scientific Software for Design of Experiments (DoE), Surrogate Modeling,
+Sensitivity Analysis, and ONNX Neural Networks (Qt 6 64-bit Edition)
+
+Copyright (C) Prof. Dr.-Ing. Frank U. Rückert
+University of Applied Sciences Saarbrücken (htw saar)
+Faculty of Engineering | FlowDynamics
+Email: frank.rueckert@htwsaar.de
+Website: https://flowdynamics.github.io/reason/
+Repository: https://github.com/FlowDynamics/reason
+
+Permission is hereby granted, free of charge, to students, educators, researchers,
+and readers of "Introduction to Simcenter Amesim" as well as any interested user
+to download, install, use, study, and redistribute this software and its example
+datasets for educational, academic, and engineering evaluation purposes, subject
+to the following conditions:
+
+1. The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+2. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHOR OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+Third-Party Notices:
+This distribution dynamically links against the Qt 6 Toolkit (Core, Gui, Widgets,
+OpenGL, OpenGLWidgets) licensed under the GNU Lesser General Public License v3
+(LGPLv3) by The Qt Company Ltd. (https://www.qt.io/licensing/).

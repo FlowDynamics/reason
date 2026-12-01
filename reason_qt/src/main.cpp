@@ -38,7 +38,12 @@ int main(int argc, char *argv[]) {
         } else if (arg == "--export-onnx" && i + 1 < argc) {
             exportOnnxPath = QString::fromLocal8Bit(argv[++i]);
         } else if (!arg.startsWith("--")) {
-            window.openFile(arg);
+            if (arg.endsWith(".onnx", Qt::CaseInsensitive) || arg.endsWith(".on", Qt::CaseInsensitive)) {
+                window.setCurrentTab(7);
+                window.importOnnxFromFile(arg);
+            } else {
+                window.openFile(arg);
+            }
         }
     }
 

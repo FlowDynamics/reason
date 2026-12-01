@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reason — Scientific DoE, Surrogate Modeling &amp; ONNX Workbench for Simcenter Amesim</title>
+  <meta name="description" content="Download Reason (Windows 64-bit NSIS Installer) — Companion software to the textbook 'Introduction to Simcenter Amesim' by Prof. Dr.-Ing. Frank U. Rückert." />
+  <style>
+    :root {
+      --navy: #0b2545;
+      --blue: #134074;
+      --accent: #0077cc;
+      --accent-hover: #005fa3;
+      --green: #167c46;
+      --bg: #f6f9fc;
+      --card: #ffffff;
+      --text: #1c2833;
+      --muted: #566573;
+      --border: #dce4ec;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Navbar */
+    header.nav {
+      background: var(--navy);
+      color: #fff;
+      padding: 0.9rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+    }
+    .nav-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .brand span.badge {
+      background: rgba(255,255,255,0.16);
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .nav-links {
+      display: flex;
+      gap: 1.4rem;
+      font-size: 0.95rem;
+    }
+    .nav-links a { color: #dbe9f6; font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0b2545 0%, #134074 60%, #1b5299 100%);
+      color: #fff;
+      padding: 4.2rem 1.5rem 3.8rem;
+    }
+    .hero-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #e8f4fd;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      font-size: 2.5rem;
+      line-height: 1.18;
+      margin-bottom: 1rem;
+      font-weight: 800;
+    }
+    .hero p.lead {
+      font-size: 1.08rem;
+      color: #dcebf7;
+      margin-bottom: 1.8rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      align-items: center;
+      margin-bottom: 1.1rem;
+    }
+    .btn-primary {
+      background: #22a05b;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.03rem;
+      padding: 0.85rem 1.55rem;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .btn-primary:hover {
+      background: #1c884d;
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.96rem;
+      padding: 0.82rem 1.25rem;
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.22);
+      text-decoration: none;
+    }
+    .meta-note {
+      font-size: 0.84rem;
+      color: #bdd4ea;
+    }
+    .hero-shot img {
+      width: 100%;
+      border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.25);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.42);
+      background: #fff;
+    }
+
+    /* Main Sections */
+    section {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem;
+    }
+    h2.sec-title {
+      font-size: 1.85rem;
+      color: var(--navy);
+      margin-bottom: 0.5rem;
+    }
+    p.sec-sub {
+      color: var(--muted);
+      margin-bottom: 2rem;
+      max-width: 780px;
+    }
+
+    /* Download Card */
+    .download-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid #22a05b;
+      border-radius: 10px;
+      padding: 1.8rem 2rem;
+      box-shadow: 0 4px 16px rgba(11,37,69,0.06);
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 2rem;
+      align-items: center;
+    }
+    .dl-specs {
+      list-style: none;
+      margin-top: 0.8rem;
+      display: grid;
+      gap: 0.4rem;
+      font-size: 0.94rem;
+    }
+    .dl-specs li::before {
+      content: "✓ ";
+      color: var(--green);
+      font-weight: 700;
+    }
+    .hash-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 0.75rem 0.9rem;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.78rem;
+      word-break: break-all;
+      color: #334155;
+      margin-top: 0.75rem;
+    }
+
+    /* Feature Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.5rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      box-shadow: 0 3px 10px rgba(11,37,69,0.04);
+    }
+    .card h3 {
+      color: var(--blue);
+      font-size: 1.15rem;
+      margin-bottom: 0.55rem;
+    }
+    .card p {
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
+    /* Workflow Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.35rem;
+    }
+    .step-num {
+      display: inline-flex;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.65rem;
+    }
+    .step h4 {
+      color: var(--navy);
+      margin-bottom: 0.4rem;
+    }
+    .step p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* Gallery */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 1.6rem;
+    }
+    .fig-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(11,37,69,0.05);
+    }
+    .fig-card img {
+      width: 100%;
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
+    .fig-cap {
+      padding: 0.9rem 1.15rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .fig-cap strong { color: var(--navy); }
+
+    footer {
+      background: var(--navy);
+      color: #cbd5e1;
+      padding: 2.5rem 1.5rem;
+      margin-top: 2rem;
+      font-size: 0.9rem;
+    }
+    .footer-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+    }
+    footer a { color: #93c5fd; }
+
+    @media (max-width: 880px) {
+      .hero-inner, .download-box, .gallery {
+        grid-template-columns: 1fr;
+      }
+      .hero h1 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        :: Reason :: <span class="badge">v0.82 Qt 6 Edition</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#download">Download Installer</a>
+        <a href="#features">Features</a>
+        <a href="#amesim-onnx">Simcenter Amesim &amp; ONNX</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="https://github.com/FlowDynamics/reason" target="_blank" rel="noopener">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="eyebrow">Companion Software — "Introduction to Simcenter Amesim"</span>
+        <h1>Design of Experiments, Surrogate Modeling &amp; ONNX Neural Networks</h1>
+        <p class="lead">
+          <strong>Reason</strong> is a fast, dependency-free scientific engineering workbench developed by
+          <strong>Prof. Dr.-Ing. Frank U. Rückert</strong> (htw saar) for analyzing multi-parameter simulation data,
+          exploring 3D response surfaces, and reading, inspecting, training, and exporting standardized
+          <code>.onnx</code> (ON) Reduced-Order Models for <em>Simcenter Amesim</em>.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/FlowDynamics/reason/releases/latest/download/Reason_Setup_0.82_win64.exe">
+            &#11015; Download Windows Installer (.exe)
+          </a>
+          <a class="btn-secondary" href="assets/Reason_Benutzerhandbuch.pdf" target="_blank">
+            User Manual (PDF)
+          </a>
+          <a class="btn-secondary" href="https://github.com/FlowDynamics/reason" target="_blank" rel="noopener">
+            Source Code
+          </a>
+        </div>
+        <div class="meta-note">
+          Version 0.82.0 (64-bit Windows 10/11) &bull; Nullsoft NSIS Setup (11.4 MB) &bull; Free for Students, Educators &amp; Engineers
+        </div>
+      </div>
+      <div class="hero-shot">
+        <img src="assets/reason_nn_onnx.png" alt="Reason Neural Network ONNX Workbench and 3D OpenGL Topology Viewer" />
+      </div>
+    </div>
+  </div>
+
+  <section id="download">
+    <h2 class="sec-title">One-Click Installation for Windows</h2>
+    <p class="sec-sub">
+      Packaged with the Nullsoft Scriptable Install System (NSIS), the standalone installer includes the 64-bit
+      Qt 6 &amp; OpenGL runtime, user documentation, and ready-to-run Design of Experiments (<code>.rsn</code>) and
+      <code>.onnx</code> example files.
+    </p>
+
+    <div class="download-box">
+      <div>
+        <h3 style="color: var(--navy); font-size: 1.25rem;">Reason_Setup_0.82_win64.exe</h3>
+        <ul class="dl-specs">
+          <li><strong>No Administrator Rights Required:</strong> Installs cleanly into your user profile (<code>%LOCALAPPDATA%\Programs\Reason</code>) with Start Menu &amp; Desktop shortcuts.</li>
+          <li><strong>Zero External Dependencies:</strong> No Python, PyTorch, MATLAB, or separate Qt installation needed.</li>
+          <li><strong>File Associations:</strong> Optional double-click support for <code>.rsn</code> datasets and right-click <em>"Inspect Neural Network in Reason"</em> for <code>.onnx</code> files.</li>
+          <li><strong>Clean Uninstaller:</strong> Registered in Windows <em>Installed Apps / Apps &amp; Features</em>.</li>
+        </ul>
+      </div>
+      <div>
+        <a class="btn-primary" style="width: 100%; justify-content: center;" href="https://github.com/FlowDynamics/reason/releases/latest/download/Reason_Setup_0.82_win64.exe">
+          &#11015; Download Reason_Setup_0.82_win64.exe (11.4 MB)
+        </a>
+        <div style="margin-top: 0.7rem; font-size: 0.85rem; color: var(--muted);">
+          All releases &amp; release notes:
+          <a href="https://github.com/FlowDynamics/reason/releases" target="_blank" rel="noopener">GitHub Releases</a>
+        </div>
+        <div class="hash-box">
+          <strong>SHA-256 Checksum:</strong><br />
+          2F5CAD520D29718A868CE5E7D3D74A6DF380565F63C888214CEC5DAB9D542A7F
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" style="padding-top: 1rem;">
+    <h2 class="sec-title">Key Capabilities</h2>
+    <p class="sec-sub">
+      From Latin Hypercube and Sobol Design of Experiments to real-time Reduced-Order Models (ROMs).
+    </p>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Read &amp; Inspect ON / ONNX Files</h3>
+        <p>
+          Open opaque binary <code>.onnx</code> (Opset 13) neural network files directly without Python. Inspect layer
+          topologies, synaptic weights (excitatory blue / inhibitory red), biases, and live neuron activations in an
+          interactive 3D OpenGL viewer.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Train &amp; Export Amesim ROMs</h3>
+        <p>
+          Train configurable Multi-Layer Perceptrons (Adam optimizer, ReLU / Tanh / Sigmoid / LeakyReLU) on simulation
+          tables and fold physical min-max unit scaling directly into the outer ONNX <code>Gemm</code> layers so
+          <em>Simcenter Amesim</em> works in raw engineering units.
+        </p>
+      </div>
+      <div class="card">
+        <h3>3D OpenGL Response Surfaces</h3>
+        <p>
+          Explore two-parameter surrogate surfaces with hardware-accelerated OpenGL, projected 3D tick labels,
+          15 scientific colormaps, and local estimation-error visualization.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Multi-Parameter Equalizer</h3>
+        <p>
+          Sweep all input parameters simultaneously via live sliders and 1D cross-section cards with variance bands,
+          comparing Neural Network predictions side-by-side against Shepard's Inverse Distance Method.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Sensitivity &amp; Leave-One-Out</h3>
+        <p>
+          Identify dominant physical design parameters immediately with min/max perturbation bar charts and verify
+          surrogate accuracy without external test sets via exhaustive Leave-One-Out Cross-Validation (R², RMSE, MAE).
+        </p>
+      </div>
+      <div class="card">
+        <h3>Anthill, Distribution &amp; Rate Shaping</h3>
+        <p>
+          Analyze raw scatter clouds with linear regression trends, inspect statistical histograms with boundary
+          filters, and compare transient injection or flow-rate profiles.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="amesim-onnx" style="padding-top: 1rem;">
+    <h2 class="sec-title">Workflow with Simcenter Amesim</h2>
+    <p class="sec-sub">
+      As described in Chapter 9 (<em>Digital Twins and Artificial Intelligence</em>) of the textbook
+      <strong>Introduction to Simcenter Amesim</strong>:
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h4>Load DoE or ONNX</h4>
+        <p>Open a batch simulation table (<code>.rsn</code> / <code>.txt</code>) via <em>Files &rarr; Load Data</em>, or open any existing <code>.onnx</code> file via <em>Import ONNX...</em></p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h4>Analyze &amp; Train MLP</h4>
+        <p>Check parameter sensitivities, switch to the <em>Neural Network (ONNX)</em> tab, select your target output, and click <strong>Auto Train</strong>.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h4>Embed Physical Units</h4>
+        <p>Keep <em>Embed Engineering Unit Scaling (for Amesim ROM)</em> checked and export your trained model as a standard binary <code>.onnx</code> file.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h4>Import into Amesim</h4>
+        <p>Open <em>Neural Network Import</em> in <em>Simcenter Amesim</em>, select the <code>.onnx</code> file, and wire physical sensors directly to the generated ROM block.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots" style="padding-top: 1rem;">
+    <h2 class="sec-title">Workbench Overview</h2>
+    <p class="sec-sub">Interactive visualization and validation modules included in Reason.</p>
+
+    <div class="gallery">
+      <div class="fig-card">
+        <img src="assets/reason_nn_onnx.png" alt="Neural Network ONNX Tab" />
+        <div class="fig-cap">
+          <strong>Neural Network (ONNX) Tab:</strong> Architecture configuration, live MSE training loss, real-time comparison against the Distance Method, and 3D OpenGL topology viewer.
+        </div>
+      </div>
+      <div class="fig-card">
+        <img src="assets/reason_surface3d.png" alt="3D OpenGL Surface Tab" />
+        <div class="fig-cap">
+          <strong>Parameter Variation (3D OpenGL):</strong> Interactive 3D surrogate response surface over two design variables with projected axis ticks and colorbar.
+        </div>
+      </div>
+      <div class="fig-card">
+        <img src="assets/reason_equalizer.png" alt="Multi-Parameter Equalizer Tab" />
+        <div class="fig-cap">
+          <strong>Optimisation (Equalizer Dashboard):</strong> Simultaneous 1D surrogate slices, confidence bands, and interactive sliders across all input parameters.
+        </div>
+      </div>
+      <div class="fig-card">
+        <img src="assets/amesim_onnx_import.png" alt="Simcenter Amesim Neural Network Import" style="max-height: 360px; object-fit: contain; background: #f8fafc;" />
+        <div class="fig-cap">
+          <strong>Simcenter Amesim Integration:</strong> Direct import of Reason's exported <code>.onnx</code> files into native Simcenter Amesim submodels.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <strong>Reason — Scientific Surrogate Modeling &amp; ONNX Workbench</strong><br />
+        Copyright &copy; Prof. Dr.-Ing. Frank U. Rückert &bull; University of Applied Sciences Saarbrücken (htw saar)<br />
+        Companion Software to <em>Introduction to Simcenter Amesim</em>
+      </div>
+      <div>
+        <a href="https://github.com/FlowDynamics/reason/releases/latest">Latest Release</a> &bull;
+        <a href="https://github.com/FlowDynamics/reason">GitHub Repository</a> &bull;
+        <a href="assets/Reason_Benutzerhandbuch.pdf">Manual (PDF)</a> &bull;
+        <a href="mailto:frank.rueckert@htwsaar.de">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
