@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -39,7 +39,7 @@
       box-shadow: 0 2px 10px rgba(0,0,0,0.18);
     }
     .nav-inner {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -67,21 +67,22 @@
       display: flex;
       gap: 1.4rem;
       font-size: 0.95rem;
+      flex-wrap: wrap;
     }
     .nav-links a { color: #dbe9f6; font-weight: 500; }
     .nav-links a:hover { color: #fff; text-decoration: none; }
 
     /* Hero */
     .hero {
-      background: linear-gradient(135deg, #0b2545 0%, #134074 60%, #1b5299 100%);
+      background: linear-gradient(135deg, #0b2545 0%, #134074 58%, #1b5299 100%);
       color: #fff;
-      padding: 4.2rem 1.5rem 3.8rem;
+      padding: 4rem 1.5rem 3.6rem;
     }
     .hero-inner {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: 1.1fr 1.05fr;
       gap: 2.5rem;
       align-items: center;
     }
@@ -97,20 +98,20 @@
       margin-bottom: 1rem;
     }
     .hero h1 {
-      font-size: 2.5rem;
+      font-size: 2.45rem;
       line-height: 1.18;
       margin-bottom: 1rem;
       font-weight: 800;
     }
     .hero p.lead {
-      font-size: 1.08rem;
+      font-size: 1.06rem;
       color: #dcebf7;
-      margin-bottom: 1.8rem;
+      margin-bottom: 1.7rem;
     }
     .cta-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.9rem;
+      gap: 0.85rem;
       align-items: center;
       margin-bottom: 1.1rem;
     }
@@ -118,13 +119,13 @@
       background: #22a05b;
       color: #fff;
       font-weight: 700;
-      font-size: 1.03rem;
-      padding: 0.85rem 1.55rem;
+      font-size: 1.02rem;
+      padding: 0.85rem 1.5rem;
       border-radius: 8px;
       box-shadow: 0 4px 14px rgba(0,0,0,0.25);
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
       transition: background 0.15s ease, transform 0.12s ease;
     }
     .btn-primary:hover {
@@ -137,8 +138,8 @@
       border: 1px solid rgba(255,255,255,0.35);
       color: #fff;
       font-weight: 600;
-      font-size: 0.96rem;
-      padding: 0.82rem 1.25rem;
+      font-size: 0.95rem;
+      padding: 0.82rem 1.2rem;
       border-radius: 8px;
       transition: background 0.15s ease;
     }
@@ -153,26 +154,117 @@
     .hero-shot img {
       width: 100%;
       border-radius: 10px;
-      border: 2px solid rgba(255,255,255,0.25);
-      box-shadow: 0 14px 36px rgba(0,0,0,0.42);
+      border: 2px solid rgba(255,255,255,0.28);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
       background: #fff;
+      cursor: zoom-in;
+      transition: transform 0.2s ease;
+    }
+    .hero-shot img:hover {
+      transform: scale(1.015);
     }
 
     /* Main Sections */
     section {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 3.5rem 1.5rem;
+      padding: 3.4rem 1.5rem;
     }
     h2.sec-title {
       font-size: 1.85rem;
       color: var(--navy);
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.45rem;
     }
     p.sec-sub {
       color: var(--muted);
-      margin-bottom: 2rem;
-      max-width: 780px;
+      margin-bottom: 1.9rem;
+      max-width: 820px;
+    }
+
+    /* Interactive Workbench Tour */
+    .tour-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(11,37,69,0.08);
+      overflow: hidden;
+    }
+    .tour-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      background: #eef3f8;
+      border-bottom: 1px solid var(--border);
+      padding: 0.45rem 0.6rem 0;
+      gap: 0.35rem;
+    }
+    .tour-btn {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: #334155;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.62rem 1rem;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tour-btn:hover {
+      background: rgba(255,255,255,0.65);
+      color: var(--navy);
+    }
+    .tour-btn.active {
+      background: #ffffff;
+      color: var(--accent);
+      border-color: var(--border);
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.03);
+    }
+    .tour-body {
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 1.8rem;
+      align-items: center;
+    }
+    .tour-img-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+    .tour-img-wrap img {
+      width: 100%;
+      display: block;
+      cursor: zoom-in;
+    }
+    .tour-info h3 {
+      color: var(--navy);
+      font-size: 1.3rem;
+      margin-bottom: 0.65rem;
+    }
+    .tour-info p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      margin-bottom: 1rem;
+    }
+    .tour-highlights {
+      list-style: none;
+      display: grid;
+      gap: 0.45rem;
+      font-size: 0.9rem;
+    }
+    .tour-highlights li::before {
+      content: "▸ ";
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .zoom-hint {
+      display: inline-block;
+      margin-top: 1rem;
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 600;
     }
 
     /* Download Card */
@@ -216,22 +308,22 @@
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 1.5rem;
+      gap: 1.4rem;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 1.5rem;
+      padding: 1.45rem;
       box-shadow: 0 3px 10px rgba(11,37,69,0.04);
     }
     .card h3 {
       color: var(--blue);
-      font-size: 1.15rem;
-      margin-bottom: 0.55rem;
+      font-size: 1.13rem;
+      margin-bottom: 0.5rem;
     }
     .card p {
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       color: var(--muted);
     }
 
@@ -240,7 +332,6 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 1.25rem;
-      margin-bottom: 2rem;
     }
     .step {
       background: var(--card);
@@ -270,11 +361,11 @@
       color: var(--muted);
     }
 
-    /* Gallery */
+    /* Full Gallery Grid */
     .gallery {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
-      gap: 1.6rem;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.5rem;
     }
     .fig-card {
       background: var(--card);
@@ -282,18 +373,108 @@
       border-radius: 10px;
       overflow: hidden;
       box-shadow: 0 4px 12px rgba(11,37,69,0.05);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      display: flex;
+      flex-direction: column;
     }
-    .fig-card img {
-      width: 100%;
-      display: block;
+    .fig-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(11,37,69,0.12);
+    }
+    .fig-img-box {
+      background: #f8fafc;
       border-bottom: 1px solid var(--border);
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fig-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      cursor: zoom-in;
+      transition: transform 0.22s ease;
+    }
+    .fig-card:hover .fig-img-box img {
+      transform: scale(1.025);
+    }
+    .fig-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      background: #e6f2ff;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 0.4rem;
     }
     .fig-cap {
-      padding: 0.9rem 1.15rem;
+      padding: 1rem 1.15rem;
       font-size: 0.9rem;
       color: var(--muted);
+      flex: 1;
     }
-    .fig-cap strong { color: var(--navy); }
+    .fig-cap strong {
+      display: block;
+      color: var(--navy);
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 18, 34, 0.88);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 1.5rem;
+      backdrop-filter: blur(4px);
+    }
+    .lightbox.open {
+      display: flex;
+    }
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 82vh;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .lightbox-cap {
+      color: #f1f5f9;
+      margin-top: 0.9rem;
+      font-size: 0.98rem;
+      text-align: center;
+      max-width: 820px;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 1.1rem;
+      right: 1.5rem;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      font-size: 1.4rem;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lightbox-close:hover {
+      background: rgba(255,255,255,0.3);
+    }
 
     footer {
       background: var(--navy);
@@ -303,7 +484,7 @@
       font-size: 0.9rem;
     }
     .footer-inner {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -312,11 +493,12 @@
     }
     footer a { color: #93c5fd; }
 
-    @media (max-width: 880px) {
-      .hero-inner, .download-box, .gallery {
+    @media (max-width: 920px) {
+      .hero-inner, .tour-body, .download-box {
         grid-template-columns: 1fr;
       }
       .hero h1 { font-size: 2rem; }
+      .gallery { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -328,10 +510,10 @@
         :: Reason :: <span class="badge">v0.82 Qt 6 Edition</span>
       </div>
       <nav class="nav-links">
+        <a href="#tour">Interactive Tour</a>
         <a href="#download">Download Installer</a>
-        <a href="#features">Features</a>
+        <a href="#gallery">Evaluation Gallery</a>
         <a href="#amesim-onnx">Simcenter Amesim &amp; ONNX</a>
-        <a href="#screenshots">Screenshots</a>
         <a href="https://github.com/FlowDynamics/reason" target="_blank" rel="noopener">GitHub Repo</a>
       </nav>
     </div>
@@ -355,8 +537,8 @@
           <a class="btn-secondary" href="assets/Reason_Benutzerhandbuch.pdf" target="_blank">
             User Manual (PDF)
           </a>
-          <a class="btn-secondary" href="https://github.com/FlowDynamics/reason" target="_blank" rel="noopener">
-            Source Code
+          <a class="btn-secondary" href="#gallery">
+            View Evaluations &amp; Plots
           </a>
         </div>
         <div class="meta-note">
@@ -364,12 +546,57 @@
         </div>
       </div>
       <div class="hero-shot">
-        <img src="assets/reason_nn_onnx.png" alt="Reason Neural Network ONNX Workbench and 3D OpenGL Topology Viewer" />
+        <img src="assets/eval_07_nn_onnx.png"
+             alt="Reason Neural Network (ONNX) Workbench & 3D OpenGL Topology Viewer"
+             onclick="openLightbox(this.src, this.alt)" />
       </div>
     </div>
   </div>
 
-  <section id="download">
+  <!-- Interactive Workbench Tour -->
+  <section id="tour">
+    <h2 class="sec-title">Interactive Workbench &amp; Evaluation Tour</h2>
+    <p class="sec-sub">
+      Explore live evaluations of a 132-point Latin Hypercube nozzle optimization study
+      (<code>Sacklochopt_100mu_DSA06_latinhypercube.rsn</code>) across Reason's analysis modules. Click any tab below—or click the screenshot to zoom in full screen.
+    </p>
+
+    <div class="tour-box">
+      <div class="tour-tabs" id="tourTabs">
+        <button class="tour-btn active" onclick="selectTour(0)">1. Neural Network (ONNX)</button>
+        <button class="tour-btn" onclick="selectTour(1)">2. 3D Response Surface</button>
+        <button class="tour-btn" onclick="selectTour(2)">3. Multi-Param Equalizer</button>
+        <button class="tour-btn" onclick="selectTour(3)">4. Sensitivity Analysis</button>
+        <button class="tour-btn" onclick="selectTour(4)">5. Leave-One-Out Validation</button>
+        <button class="tour-btn" onclick="selectTour(5)">6. Anthill Correlation</button>
+        <button class="tour-btn" onclick="selectTour(6)">7. Frequency Distribution</button>
+      </div>
+      <div class="tour-body">
+        <div class="tour-img-wrap">
+          <img id="tourImg"
+               src="assets/eval_07_nn_onnx.png"
+               alt="Neural Network (ONNX) Workbench"
+               onclick="openLightbox(this.src, document.getElementById('tourTitle').innerText)" />
+        </div>
+        <div class="tour-info">
+          <h3 id="tourTitle">Neural Network (ONNX) &amp; 3D Topology</h3>
+          <p id="tourDesc">
+            Reads external binary <code>.onnx</code> (Opset 13) files or trains new Multi-Layer Perceptrons directly on DoE tables with Adam optimization, achieving R² = 0.9999 in seconds.
+          </p>
+          <ul class="tour-highlights" id="tourList">
+            <li>Interactive 3D OpenGL network: excitatory (+) weights in blue/cyan, inhibitory (&minus;) weights in red</li>
+            <li>Live MSE convergence curve, R², RMSE &amp; MaxErr metrics</li>
+            <li>Side-by-side live slider comparison: Neural Network vs. Shepard's Distance Method</li>
+            <li>Folds physical engineering unit scaling directly into ONNX Gemm layers for Simcenter Amesim</li>
+          </ul>
+          <span class="zoom-hint">&#128269; Click image to enlarge in full resolution</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download Section -->
+  <section id="download" style="padding-top: 1rem;">
     <h2 class="sec-title">One-Click Installation for Windows</h2>
     <p class="sec-sub">
       Packaged with the Nullsoft Scriptable Install System (NSIS), the standalone installer includes the 64-bit
@@ -395,72 +622,135 @@
           All releases &amp; release notes:
           <a href="https://github.com/FlowDynamics/reason/releases" target="_blank" rel="noopener">GitHub Releases</a>
         </div>
-        <div class="hash-box">
-          <strong>SHA-256 Checksum:</strong><br />
-          2F5CAD520D29718A868CE5E7D3D74A6DF380565F63C888214CEC5DAB9D542A7F
+        <div class="hash-box" id="shaBox">
+          <strong>Direct GitHub Release Asset:</strong><br />
+          SHA-256: 2F339DADA47A5CA0B869EB24EDD037A5867CBDCD52CAE33328EC4BD52DF059F6
         </div>
       </div>
     </div>
   </section>
 
-  <section id="features" style="padding-top: 1rem;">
-    <h2 class="sec-title">Key Capabilities</h2>
+  <!-- Complete Photo & Evaluation Gallery -->
+  <section id="gallery" style="padding-top: 1rem;">
+    <h2 class="sec-title">Evaluation &amp; Screenshot Gallery</h2>
     <p class="sec-sub">
-      From Latin Hypercube and Sobol Design of Experiments to real-time Reduced-Order Models (ROMs).
+      Detailed views of all statistical, surrogate-modeling, optimization, and AI modules in <strong>Reason</strong>
+      (click any figure for full-screen inspection).
     </p>
 
-    <div class="grid-3">
-      <div class="card">
-        <h3>Read &amp; Inspect ON / ONNX Files</h3>
-        <p>
-          Open opaque binary <code>.onnx</code> (Opset 13) neural network files directly without Python. Inspect layer
-          topologies, synaptic weights (excitatory blue / inhibitory red), biases, and live neuron activations in an
-          interactive 3D OpenGL viewer.
-        </p>
+    <div class="gallery">
+      <div class="fig-card">
+        <div class="fig-img-box">
+          <img src="assets/eval_07_nn_onnx.png"
+               alt="Neural Network (ONNX) Training & 3D OpenGL Synaptic Weight Visualization"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">AI &amp; ROM</span>
+          <strong>Neural Network (ONNX) &amp; 3D Topology</strong>
+          Two-hidden-layer MLP (<code>16, 16</code>, ReLU) trained on 132 DoE simulation points (R² = 0.9999), showing live MSE loss convergence, real-time slider comparison, and 3D synaptic pathways.
+        </div>
       </div>
-      <div class="card">
-        <h3>Train &amp; Export Amesim ROMs</h3>
-        <p>
-          Train configurable Multi-Layer Perceptrons (Adam optimizer, ReLU / Tanh / Sigmoid / LeakyReLU) on simulation
-          tables and fold physical min-max unit scaling directly into the outer ONNX <code>Gemm</code> layers so
-          <em>Simcenter Amesim</em> works in raw engineering units.
-        </p>
+
+      <div class="fig-card">
+        <div class="fig-img-box">
+          <img src="assets/eval_03_surface3d.png"
+               alt="3D OpenGL Surrogate Response Surface (Parameter Variation)"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">3D Surrogate</span>
+          <strong>3D OpenGL Response Surface</strong>
+          Two-parameter surrogate interpolation surface projecting target output <code>STEGBREITE</code> across <code>WSA</code> and <code>DeltaLE</code> with 3D-projected ticks and Jet colormap legend.
+        </div>
       </div>
-      <div class="card">
-        <h3>3D OpenGL Response Surfaces</h3>
-        <p>
-          Explore two-parameter surrogate surfaces with hardware-accelerated OpenGL, projected 3D tick labels,
-          15 scientific colormaps, and local estimation-error visualization.
-        </p>
+
+      <div class="fig-card">
+        <div class="fig-img-box">
+          <img src="assets/eval_04_equalizer.png"
+               alt="Multi-Parameter Equalizer & Live Optimization Dashboard"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">Optimization</span>
+          <strong>Multi-Parameter Equalizer Dashboard</strong>
+          Simultaneous 1D cross-sections across all six design inputs (<code>LSA</code>, <code>WSA</code>, <code>WSG</code>, <code>DABKUPP</code>, <code>WABKUPP</code>, <code>AMASS</code>) with measured scatter points, green model curves, and red confidence bands.
+        </div>
       </div>
-      <div class="card">
-        <h3>Multi-Parameter Equalizer</h3>
-        <p>
-          Sweep all input parameters simultaneously via live sliders and 1D cross-section cards with variance bands,
-          comparing Neural Network predictions side-by-side against Shepard's Inverse Distance Method.
-        </p>
+
+      <div class="fig-card">
+        <div class="fig-img-box">
+          <img src="assets/eval_05_sensitivity.png"
+               alt="Parameter Sensitivity Perturbation Analysis"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">Sensitivity</span>
+          <strong>Min/Max Parameter Sensitivity Analysis</strong>
+          Perturbation bar chart quantifying how minimum (red) and maximum (blue) excursions of each input parameter shift the output relative to the baseline operating point, paired with a summary table.
+        </div>
       </div>
-      <div class="card">
-        <h3>Sensitivity &amp; Leave-One-Out</h3>
-        <p>
-          Identify dominant physical design parameters immediately with min/max perturbation bar charts and verify
-          surrogate accuracy without external test sets via exhaustive Leave-One-Out Cross-Validation (R², RMSE, MAE).
-        </p>
+
+      <div class="fig-card">
+        <div class="fig-img-box">
+          <img src="assets/eval_06_validation.png"
+               alt="Leave-One-Out Cross-Validation (Predicted vs Measured & Residual Distribution)"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">Model Quality</span>
+          <strong>Leave-One-Out Cross-Validation (LOOCV)</strong>
+          Rigorous surrogate validation without external test sets: <em>Predicted vs. Measured</em> scatter along the 45° diagonal alongside the prediction-error residual distribution (RMSE, MAE, R²).
+        </div>
       </div>
-      <div class="card">
-        <h3>Anthill, Distribution &amp; Rate Shaping</h3>
-        <p>
-          Analyze raw scatter clouds with linear regression trends, inspect statistical histograms with boundary
-          filters, and compare transient injection or flow-rate profiles.
-        </p>
+
+      <div class="fig-card">
+        <div class="fig-img-box">
+          <img src="assets/eval_01_anthill.png"
+               alt="Anthill Scatter Plot with Linear Regression Trend"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">Correlation</span>
+          <strong>Anthill Scatter Plot &amp; Linear Regression</strong>
+          Raw Design of Experiments point cloud (<code>LSA</code> vs. <code>DeltaLE</code>) with least-squares regression line and interactive axis range filtering to spot trends and outliers immediately.
+        </div>
+      </div>
+
+      <div class="fig-card">
+        <div class="fig-img-box">
+          <img src="assets/eval_02_distribution.png"
+               alt="Statistical Frequency Distribution Histogram"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">Statistics</span>
+          <strong>Statistical Frequency Distribution</strong>
+          Continuous filled frequency histogram (<code>Anzahl</code>) over configurable bin counts (<em>Schubladen</em>) and boundary filters for inspecting dataset spread and skewness.
+        </div>
+      </div>
+
+      <div class="fig-card">
+        <div class="fig-img-box" style="padding: 0.75rem;">
+          <img src="assets/eval_08_amesim_import.png"
+               alt="Simcenter Amesim Neural Network Import Dialog for .onnx ROMs"
+               style="object-fit: contain;"
+               onclick="openLightbox(this.src, this.alt)" />
+        </div>
+        <div class="fig-cap">
+          <span class="fig-tag">Simcenter Amesim</span>
+          <strong>Direct ONNX Import into Simcenter Amesim</strong>
+          Exported <code>.onnx</code> models from Reason load straight into Simcenter Amesim's <em>Neural Network Import</em> wizard, generating native C submodels operating in physical engineering units.
+        </div>
       </div>
     </div>
   </section>
 
+  <!-- Workflow Section -->
   <section id="amesim-onnx" style="padding-top: 1rem;">
-    <h2 class="sec-title">Workflow with Simcenter Amesim</h2>
+    <h2 class="sec-title">4-Step Workflow with Simcenter Amesim</h2>
     <p class="sec-sub">
-      As described in Chapter 9 (<em>Digital Twins and Artificial Intelligence</em>) of the textbook
+      As presented in Chapter 9 (<em>Digital Twins and Artificial Intelligence</em>) of the textbook
       <strong>Introduction to Simcenter Amesim</strong>:
     </p>
 
@@ -468,12 +758,12 @@
       <div class="step">
         <div class="step-num">1</div>
         <h4>Load DoE or ONNX</h4>
-        <p>Open a batch simulation table (<code>.rsn</code> / <code>.txt</code>) via <em>Files &rarr; Load Data</em>, or open any existing <code>.onnx</code> file via <em>Import ONNX...</em></p>
+        <p>Open a batch simulation table (<code>.rsn</code> / <code>.txt</code>) via <em>Files &rarr; Load Data</em>, or inspect any existing binary <code>.onnx</code> file via <em>Import ONNX...</em></p>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <h4>Analyze &amp; Train MLP</h4>
-        <p>Check parameter sensitivities, switch to the <em>Neural Network (ONNX)</em> tab, select your target output, and click <strong>Auto Train</strong>.</p>
+        <p>Check parameter sensitivities and 3D surfaces, switch to the <em>Neural Network (ONNX)</em> tab, select your target output, and click <strong>Auto Train</strong>.</p>
       </div>
       <div class="step">
         <div class="step-num">3</div>
@@ -488,37 +778,12 @@
     </div>
   </section>
 
-  <section id="screenshots" style="padding-top: 1rem;">
-    <h2 class="sec-title">Workbench Overview</h2>
-    <p class="sec-sub">Interactive visualization and validation modules included in Reason.</p>
-
-    <div class="gallery">
-      <div class="fig-card">
-        <img src="assets/reason_nn_onnx.png" alt="Neural Network ONNX Tab" />
-        <div class="fig-cap">
-          <strong>Neural Network (ONNX) Tab:</strong> Architecture configuration, live MSE training loss, real-time comparison against the Distance Method, and 3D OpenGL topology viewer.
-        </div>
-      </div>
-      <div class="fig-card">
-        <img src="assets/reason_surface3d.png" alt="3D OpenGL Surface Tab" />
-        <div class="fig-cap">
-          <strong>Parameter Variation (3D OpenGL):</strong> Interactive 3D surrogate response surface over two design variables with projected axis ticks and colorbar.
-        </div>
-      </div>
-      <div class="fig-card">
-        <img src="assets/reason_equalizer.png" alt="Multi-Parameter Equalizer Tab" />
-        <div class="fig-cap">
-          <strong>Optimisation (Equalizer Dashboard):</strong> Simultaneous 1D surrogate slices, confidence bands, and interactive sliders across all input parameters.
-        </div>
-      </div>
-      <div class="fig-card">
-        <img src="assets/amesim_onnx_import.png" alt="Simcenter Amesim Neural Network Import" style="max-height: 360px; object-fit: contain; background: #f8fafc;" />
-        <div class="fig-cap">
-          <strong>Simcenter Amesim Integration:</strong> Direct import of Reason's exported <code>.onnx</code> files into native Simcenter Amesim submodels.
-        </div>
-      </div>
-    </div>
-  </section>
+  <!-- Lightbox Overlay -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+    <button class="lightbox-close" onclick="closeLightbox(event)" aria-label="Close">&times;</button>
+    <img id="lightboxImg" src="" alt="" />
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
 
   <footer>
     <div class="footer-inner">
@@ -536,5 +801,112 @@
     </div>
   </footer>
 
+  <script>
+    const tourData = [
+      {
+        img: "assets/eval_07_nn_onnx.png",
+        title: "Neural Network (ONNX) & 3D Topology",
+        desc: "Reads external binary .onnx (Opset 13) files or trains new Multi-Layer Perceptrons directly on DoE tables with Adam optimization, achieving R² = 0.9999 in seconds.",
+        items: [
+          "Interactive 3D OpenGL network: excitatory (+) weights in blue/cyan, inhibitory (−) weights in red",
+          "Live MSE convergence curve, R², RMSE & MaxErr metrics",
+          "Side-by-side live slider comparison: Neural Network vs. Shepard's Distance Method",
+          "Folds physical engineering unit scaling directly into ONNX Gemm layers for Simcenter Amesim"
+        ]
+      },
+      {
+        img: "assets/eval_03_surface3d.png",
+        title: "Parameter Variation — 3D OpenGL Response Surface",
+        desc: "Computes dense two-parameter surrogate grids and renders hardware-accelerated 3D response surfaces to uncover non-linear interactions and optimal operating regions.",
+        items: [
+          "Free 3D pitch/yaw rotation, panning, and zoom with projected axis tick labels",
+          "15 switchable scientific colormaps (Jet, Hot, Rainbow, Autumn, Cool, Copper, etc.)",
+          "Toggle between predicted target surface and local estimation-error surface",
+          "Adjustable number of supporting neighbors (Accuracy slider)"
+        ]
+      },
+      {
+        img: "assets/eval_04_equalizer.png",
+        title: "Optimisation — Multi-Parameter Equalizer Dashboard",
+        desc: "Displays simultaneous 1D cross-sections through the N-dimensional surrogate model across every input variable around the current working point.",
+        items: [
+          "Real-time target prediction readout as sliders are dragged",
+          "Green surrogate response curves flanked by dashed red local variance bands",
+          "Red scatter overlay of underlying DoE measurement/simulation points",
+          "Direct numerical entry for precise operating-point specification"
+        ]
+      },
+      {
+        img: "assets/eval_05_sensitivity.png",
+        title: "Sensitivity — Parameter Perturbation Analysis",
+        desc: "Quantifies at a glance which physical design parameters dominate system behavior and in which direction they shift the target quantity.",
+        items: [
+          "Dual-color bar chart showing output delta at min (red) and max (blue) input bounds",
+          "Formatted engineering table listing baseline mean, min, and max values per parameter",
+          "Optional coupling with custom working points from the Input Equalizer",
+          "Immediate ranking of primary vs. negligible design variables"
+        ]
+      },
+      {
+        img: "assets/eval_06_validation.png",
+        title: "Validation — Leave-One-Out Cross-Validation (LOOCV)",
+        desc: "Verifies surrogate model generalization rigorously without requiring a separate test dataset by holding out each sample point in turn.",
+        items: [
+          "Predicted vs. Measured scatter plot against the ideal 45° diagonal",
+          "Residual error histogram revealing bias or heavy-tailed outliers",
+          "Automatic calculation of RMSE, Mean Absolute Error (MAE), and R²",
+          "Single-point and all-point Leave-One-Out diagnostics"
+        ]
+      },
+      {
+        img: "assets/eval_01_anthill.png",
+        title: "Anthill Plot — Raw Data Cloud & Correlation",
+        desc: "Visualizes raw two-parameter scatter distributions directly after loading a simulation or test-bench file to verify space-filling DoE coverage.",
+        items: [
+          "Instant switching between any X-axis and Y-axis parameter pair",
+          "Least-squares linear regression trend line overlay",
+          "Custom min/max window zooming and clipboard export"
+        ]
+      },
+      {
+        img: "assets/eval_02_distribution.png",
+        title: "Distribution — Statistical Frequency Histograms",
+        desc: "Evaluates statistical spread, clustering, and boundary-filtered distributions across up to 64,000 operating points.",
+        items: [
+          "Filled area frequency curve over configurable histogram bins (Schubladen)",
+          "Boundary parameter filtering to inspect conditional distributions",
+          "Automatic calculation of sample min, max, mean, and standard deviation"
+        ]
+      }
+    ];
+
+    function selectTour(idx) {
+      const d = tourData[idx];
+      document.getElementById("tourImg").src = d.img;
+      document.getElementById("tourTitle").innerText = d.title;
+      document.getElementById("tourDesc").innerText = d.desc;
+      const ul = document.getElementById("tourList");
+      ul.innerHTML = d.items.map(i => `<li>${i}</li>`).join("");
+      const btns = document.querySelectorAll("#tourTabs .tour-btn");
+      btns.forEach((b, bi) => b.classList.toggle("active", bi === idx));
+    }
+
+    function openLightbox(src, caption) {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxCap").innerText = caption || "";
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    function closeLightbox(e) {
+      if (e.target.id === "lightboxImg") return;
+      document.getElementById("lightbox").classList.remove("open");
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") document.getElementById("lightbox").classList.remove("open");
+    });
+  </script>
+
 </body>
 </html>
+

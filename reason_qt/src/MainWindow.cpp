@@ -1585,6 +1585,10 @@ void MainWindow::populateAllParameterLists()
         int targetIdx = m_comboNNTarget->findData(pDeltaLE);
         if (targetIdx >= 0) m_comboNNTarget->setCurrentIndex(targetIdx);
     }
+    if (m_comboValiOutput) {
+        int valIdx = m_comboValiOutput->findData(pDeltaLE);
+        if (valIdx >= 0) m_comboValiOutput->setCurrentIndex(valIdx);
+    }
 
     if (m_layoutNNInputControls) {
         QLayoutItem *child;
@@ -1883,6 +1887,7 @@ void MainWindow::openFile(const QString &filePath)
     onReplotVariation();
     onReplotOptimization();
     onCalculateSensitivity();
+    onRunValidation();
 
     // Initialize neural network preview architecture for loaded dataset
     if (m_data.NumberofValues > 0 && m_data.NumberofParameters > 1) {
@@ -2777,6 +2782,44 @@ void MainWindow::onRunValidation()
     m_chartValiScatter->addSeries(scatter);
     m_chartValiScatter->addSeries(diag);
     m_chartValiScatter->createDefaultAxes();
+    if (!m_chartValiScatter->axes(Qt::Horizontal).isEmpty()) {
+        m_chartValiScatter->axes(Qt::Horizontal).first()->setTitleText(tr("Measured (%1)").arg(m_data.Names[outIdx]));
+    }
+    if (!m_chartValiScatter->axes(Qt::Vertical).isEmpty()) {
+        m_chartValiScatter->axes(Qt::Vertical).first()->setTitleText(tr("Predicted (%1)").arg(m_data.Names[outIdx]));
+    }
+
+    // Residual Distribution histogram
+    if (m_chartValiResiduals) {
+        m_chartValiResiduals->removeAllSeries();
+        std::vector<double> residuals;
+        residuals.reserve(res.measured.size());
+        for (size_t i = 0; i < res.measured.size(); ++i) {
+            residuals.push_back(res.predicted[i] - res.measured[i]);
+        }
+        HistogramResult hist = ReasonSolver::calculateHistogram(residuals, 18);
+        QLineSeries *lowS = new QLineSeries();
+        QLineSeries *upS = new QLineSeries();
+        for (size_t i = 0; i < hist.binCenters.size(); ++i) {
+            upS->append(hist.binCenters[i], hist.counts[i]);
+            lowS->append(hist.binCenters[i], 0.0);
+        }
+        QAreaSeries *areaRes = new QAreaSeries(upS, lowS);
+        areaRes->setColor(QColor(30, 115, 210));
+        areaRes->setBorderColor(QColor(15, 70, 150));
+        m_chartValiResiduals->addSeries(areaRes);
+        m_chartValiResiduals->createDefaultAxes();
+        if (!m_chartValiResiduals->axes(Qt::Horizontal).isEmpty()) {
+            m_chartValiResiduals->axes(Qt::Horizontal).first()->setTitleText(tr("Prediction Error (Residual)"));
+        }
+        if (!m_chartValiResiduals->axes(Qt::Vertical).isEmpty()) {
+            auto *ay = qobject_cast<QValueAxis*>(m_chartValiResiduals->axes(Qt::Vertical).first());
+            if (ay) {
+                ay->setTitleText(tr("Count"));
+                ay->setLabelFormat("%d");
+            }
+        }
+    }
 
     logMessage(QString("-> Validation for %1 complete: RMSE=%2, MAE=%3, R²=%4")
         .arg(m_data.Names[outIdx]).arg(res.rmse).arg(res.mae).arg(res.rSquared));
